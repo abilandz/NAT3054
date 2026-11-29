@@ -1,6 +1,6 @@
 # make & cmake
 
-**Last update**: 20261016-1
+**Last update**: 20261129-1
 
 <!-- this is a comment -->
 
@@ -22,18 +22,19 @@
 ### 1. Introduction <a name="introduction"></a>
 The command-line utility **make** is used in the development of large-scale projects consisting of multiple source files, which must be compiled and linked together to create a single executable file. One finds such a modus operandi, for instance, in major collaborations at the Large Hadron Collider, where several hundred developers concurrently develop the analysis framework for a given experiment. 
 
-One can immediately see a potential caveat — would it be necessary to recompile all source files if there were a change in only one of them? This would result in a significant loss of efficiency during code development, as recompiling a large-scale project from scratch typically takes several hours, even on the most powerful computers. An obvious solution (that existed already in the 1970s) would be to use a **linker**: recompile only the changed files, and link with the previously compiled files. However, in practice, this approach is error-prone because if several source files are modified, it is frequently forgotten to recompile at least one of them, which leads to either compilation errors or pointless debugging sessions (a bug is fixed, but the code is not recompiled). In the past, solving this problem was accomplished through carefully written shell scripts, which were always specific to the project in question. Since this problem was recurring in all large-scale projects, there was a need for a general solution. This is precisely how the command-line utility **make** originated. 
+One can immediately see a potential caveat — would every source file need to be recompiled if there was a change in only one of them? This would result in a significant loss of efficiency during code development, as recompiling a large-scale project from scratch typically takes several hours, even on the most powerful computers. An obvious solution (that existed already in the 1970s) would be to use a **linker**: recompile only the changed files, and link with the previously compiled files. However, in practice, this approach is error-prone because if several source files are modified, it is frequently forgotten to recompile at least one of them, which leads to either compilation errors or pointless debugging sessions (a bug is fixed, but the code is not recompiled). In the past, solving this problem was accomplished through carefully written shell scripts, which were always specific to the project in question. Since this problem was recurring in all large-scale projects, there was a need for a general solution. This is precisely how the command-line utility **make** originated. 
 
 **Historical note**
 
-The first version of **make** was developed by Stuart Feldman in April 1976, in the C programming language, after he and one of his colleagues at Bell Labs (New Jersey, US) spent several hours in the same week debugging the correct source code, by simply forgetting to recompile it after the bug was fixed. Motivated by endless frustration, Stuart Feldman immediately implemented the first version of **make** over the weekend, featuring the infamous "tab-in-column-1" syntax (more on this below!). The very next weekend, the second version of **make** was rewritten from scratch. However, by then, 10+ collaborators at Bell Labs had already picked up the idea and started using the first version of **make** during the week &mdash; "tab-in-column-1" syntax remained in the code, ensuring backward compatibility was not broken.
+The first version of **make** was developed by Stuart Feldman in April 1976, in the C programming language, after he and one of his colleagues at Bell Labs (New Jersey, US) spent several hours in the same week debugging the correct source code, by simply forgetting to recompile it after the bug was fixed. Motivated by endless frustration, Stuart Feldman implemented the first version of **make** over the weekend, featuring the infamous "tab-in-column-1" syntax (more on this below!). The very next weekend, the second version of **make** was rewritten from scratch. However, by then, 10+ collaborators at Bell Labs had already picked up the idea and started using the first version of **make** during the week &mdash; "tab-in-column-1" syntax remained in the code, ensuring backward compatibility was not broken.
 
-There are several major implementations of **make** nowadays:
-- GNU **make** &mdash; used in this lecture
-- BSD **make**
-- Microsoft **nmake**
+There are several major implementations of **make** in use today:
 
-While all implementations of **make** share the same basic ideas and goals, their syntax is frequently incompatible.
+* GNU **make** (used in this lecture)
+* BSD **make**
+* Microsoft **nmake**
+
+In fact, a POSIX standard for **make** exists ([POSIX make](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/make.html)), which defines a common baseline. While all implementations share the same fundamental ideas and goals as the original **make** implementation and the POSIX standard, their syntax and features are frequently incompatible.
 
 **The key idea behind 'make'**
 
@@ -73,15 +74,10 @@ These flags are instantly updated for each file by the underlying operating syst
 
 The key benefits of **make**:
 
-- Compilation is as efficient as possible — only modified source files are recompiled;
-- Trivial errors of forgetting to recompile the modified source file (for instance, files with important bugs fixed) are completely eliminated;
-- Solution for automation is general, and it can be used for any programming language whose compiler can be run with a shell command (or more generically, for any project where some files must be updated automatically from others whenever the others change);
-- Declarative specification language written in the so-called _makefiles_.
-
-
-
-
-
+* Compilation is as efficient as possible — only modified source files are recompiled;
+* Trivial errors of forgetting to recompile the modified source file (for instance, files with important bugs fixed) are completely eliminated;
+* Solution for automation is general, and it can be used for any programming language whose compiler can be run with a shell command (or more generically, for any project where some files must be updated automatically from others whenever the others change);
+* Declarative specification language written in the so-called _makefiles_.
 
 
 
@@ -89,13 +85,13 @@ The key benefits of **make**:
 
 ### 2. Makefile <a name="makefile"></a>
 
-Before using **make**, one must write a file called *makefile* that describes the relationships among files in your project and provides commands for updating each file. Once the _makefile_ is written, **make** uses that information and compares the modification time _mtime_ flags of two files against each other. In **make**'s parlance, these two files are called _source_ and _target_. If the _source_'s _mtime_ flag is greater than the _target_'s _mtime_ flag (i.e., the _source_ was modified more recently than the _target_), then the _target_ needs to be rebuilt. 
+Before using **make**, one must write a file called *makefile* that describes the relationships among files in your project and provides commands for updating each file. Once the _makefile_ is written, **make** uses that information and compares the modification time, i.e.  _mtime_ flag, of two files against each other. In **make**'s parlance, these two files are called _source_ and _target_. If the _source_'s _mtime_ flag is greater than the _target_'s _mtime_ flag (i.e., the _source_ was modified more recently than the _target_), then the _target_ needs to be rebuilt. 
 
 The content of the _makefile_ may look as follows:
 
 ```makefile
 target : source1 source2 ...
-	commands to make target (a.k.a. recipes for this target)
+	commands to make the target (a.k.a. recipes for this target)
 ```
 
 This syntax essentially says: For the *target* to be up to date, it must be newer than all the _source_ files 'source1', 'source2', etc. If it is not, run the specified commands to bring the _target_ up to date. The commands are specified on one or more lines that must start with TABs (not with an equivalent number of spaces &mdash; this is a common mistake!). This is the infamous "tab-in-column-1" syntax, introduced with the very first version of **make**, and it remained afterward to preserve backward compatibility for the original users, who started using **make** within days of its initial release.
@@ -104,7 +100,7 @@ A _target_ is usually the name of a file generated by **make** when it automatic
 
 ```makefile
 action : 
-	commands executed for this action (a.k.a. recipes for this action)
+	commands executed for the action (a.k.a. recipes for this action)
 ```
 
 By default, when **make** looks for the _makefile_, the **GNU** version of **make** tries the following names, with the following precedence: 'GNUmakefile', 'makefile' or 'Makefile'. In practice, you should call your _makefile_ either 'makefile' or 'Makefile'. However, if necessary, a custom name can be used with **make -f customMakeFile** or **make --file customMakeFile**. In what follows next, the content of the _makefile_ is stored for simplicity in the file named 'makefile'. 
@@ -171,15 +167,15 @@ $ make hello
 makefile:3: *** missing separator.  Stop.
 ```
 
-This limitation can be overcome, if necessary, by using the special variable ```.RECIPEPREFIX```, more on this later. 
+This limitation can be overcome, if necessary, by using the special variable ```.RECIPEPREFIX``` &mdash; more on this later. 
 
-We now demonstrate how to, in a real-case scenario, write a _makefile_ and use **make** for the following simple project, which consists of two source files, named 'test1.C' and 'test2.C'. The content of 'test1.C' is:
+We now demonstrate how, in a real-case scenario, to write a _makefile_ and use **make** for the following simple C/C++ project, which consists of two source files, named 'test1.C' and 'test2.C'. The content of 'test1.C' is:
 
 ```C++
 #include <stdio.h>
 int main()
 {
- printf("\n Hi from test1! Compilation time was: on %s at %s \n", __DATE__, __TIME__);
+ printf("\n Hi from test1! Compilation time: %s at %s \n", __DATE__, __TIME__);
  return 0;
 }
 ```
@@ -190,7 +186,7 @@ The content of 'test2.C' is:
 #include <stdio.h>
 int main()
 {
- printf("\n Hi from test2! Compilation time was: on %s at %s \n", __DATE__, __TIME__);
+ printf("\n Hi from test2! Compilation time: %s at %s \n", __DATE__, __TIME__);
  return 0;
 }
 ```
@@ -210,6 +206,7 @@ run :
 clean :
 	rm test1 test2
 ```
+The first target in the makefile is always the default target, so for the above _makefile_ running **make** (no arguments) and **make all** is equivalent.
 
 All three files are placed in the same working directory:
 
@@ -219,7 +216,7 @@ $ ls
 makefile  test1.C  test2.C
 ```
 
-First, as an example, we compile separately only 'test1.C' into an object file 'test1'. From the above _makefile_, the relevant part is: 
+First, as an example, we compile separately only 'test1.C' into an executable (or binary) file 'test1'. From the above _makefile_, the relevant part is: 
 
 ```makefile
 test1 : test1.C
@@ -229,8 +226,8 @@ test1 : test1.C
 
 The **make** will interpret this as follows:
 
-1. Compare the _mtime_ flags of a compiled object file 'test1' (_target_) and a specified file 'test1.C' (_source_);
-2. If the _mtime_ flag of the file 'test1.C' is greater than the _mtime_ flag of the object file 'test1', execute the specified commands, namely:
+1. Compare the _mtime_ flags of a compiled executable file 'test1' (_target_) and a specified file 'test1.C' (_source_);
+2. If the _mtime_ flag of the file 'test1.C' is greater than the _mtime_ flag of executable file 'test1', execute the specified commands, namely:
    * Execute: ```gcc test1.C -o test1 && echo "compilation of test1 succeeded"```
    * Execute: ```ls -alt test1```
 
@@ -255,14 +252,14 @@ We can either change something explicitly in the source code of 'test1.C', or si
 
 ```bash
 $ touch test1.C
-$ make  test1
+$ make test1
 gcc test1.C -o test1 && echo "compilation of test1 succeeded"
 compilation of test1 succeeded
 ls -alt test1
 -rwxr-xr-x 1 abilandz abilandz 15960 Oct 11 15:51 test1
 ```
 
-As we can see from the above printout, **make** is printing both the commands and the output of those commands. We can silent the printout of commands by using the flag ```--silent``` or its shorter version ``-s``:
+As we can see from the above printout, **make** is printing both the commands and the output of those commands. We can silence the printout of commands by using the flag ```--silent``` or its shorter version ``-s``:
 
 ```bash
 $ touch test1.C
@@ -316,7 +313,7 @@ ls -alt test1
 -rwxr-xr-x 1 abilandz abilandz 15960 Oct 11 15:55 test1
 ```
 
-As we can see, only the object file 'test1' was recompiled, because only the _mtime_ flag of the source code 'test1.C' has changed, and **make** has automatically determined this — this is the main benefit of using **make**.
+As we can see, only the executable file 'test1' was recompiled, because only the _mtime_ flag of the source code 'test1.C' has changed, and **make** has automatically determined this — this is the main benefit of using **make**.
 
 Now we change the _mtime_ flag only of test2.C:
 
@@ -329,7 +326,7 @@ ls -alt test2
 -rwxr-xr-x 1 abilandz abilandz 15960 Oct 11 15:56 test2
 ```
 
-In this case, only the object file 'test2' was recompiled, because only the _mtime_ flag of the source code 'test2.C' has changed.
+In this case, only the executable file 'test2' was recompiled, because only the _mtime_ flag of the source code 'test2.C' has changed.
 
 We have implemented two additional actions in the makefile: **run** and **clean**. For the action **run**, we have in the _makefile_ the following definition:
 
@@ -344,16 +341,16 @@ That means:
 $ make run
 ./test1 && ./test2
 
- Hi from test1! Compilation time was: on Oct 11 2025 at 15:55:33
+ Hi from test1! Compilation time: Oct 11 2025 at 15:55:33
 
- Hi from test2! Compilation time was: on Oct 11 2025 at 15:56:38
+ Hi from test2! Compilation time: Oct 11 2025 at 15:56:38
 ```
 
-And finally, to clean up the compiled object files, we have implemented the action **clean** in the _makefile_ via the following definition:
+And finally, to clean up the compiled executablet files, we have implemented the action **clean** in the _makefile_ via the following definition:
 
-```makef
+```make
 clean :
-        rm test1 test2
+	rm test1 test2
 ```
 
 We can execute this action as follows:
@@ -372,7 +369,7 @@ $ ls
 makefile  test1.C  test2.C
 ```
 
-Finally, one can list all implemented actions in the _makefile_ by executing **make** + TAB + TAB:
+Finally, one can list all implemented actions in the _makefile_ by typing **make** + TAB + TAB:
 
 ```bash
 $ make + TAB +TAB
@@ -384,6 +381,8 @@ all    clean    run    test1    test2
 
 
 ####  Variables and wildcards in the makefile
+
+##### User-defined variables
 
 Variables are defined and later used in the _makefile_ with the following syntax:
 
@@ -401,9 +400,30 @@ echo "Hello World"
 Hello World
 ```
 
-Variable names are case-sensitive, and can be any sequence of characters not containing ```:```, ```#```, ```=```, or whitespace. An exception are variables beginning with ```.``` and an uppercase letter, which can have a special meaning to **make** itself (e.g. special variable ```.RECIPEPREFIX```).
+Variable names are case-sensitive, and can be any sequence of characters not containing ```:```, ```#```, ```=```, or whitespace. 
 
 
+##### Special variables
+
+An exception are variables beginning with ```.``` and an uppercase letter, which can have a special meaning to **make** itself (e.g. the special variables ```.PHONY```, ```.RECIPEPREFIX```, etc.).
+
+For instance, the following  _makefile_ content is in general ambiguous:
+
+```makefile
+all : clean
+clean :
+	rm someFiles
+```
+It is ambiguous for the case when in the same directory where _makefile_ is placed there is also a file named 'clean'. In that case, upon executing **make all**, it is not clear whether 'clean' corresponds to the file named 'clean' (in which case its _mtime_ flag will be inspected by **make**), or to another target in the _makefile_ implemented under the name 'clean' (in which case the command **rm someFiles** would be executed). To remove such ambiguity, you can use the special variable ```.PHONY``` in the following way:
+```makefile
+.PHONY : clean
+all : clean
+clean :
+	rm someFiles
+```
+This tells **make** to always interpret 'clean' as a target when **make all** is executed, even if a file with the same name 'clean' exists in the same directory where _makefile_ is placed. It is considered to be a good style in writing _makefile_ to define ```.PHONY``` variable only in one place, usually near the top (e.g. ```.PHONY : clean run test```). More details on ```.PHONY``` can be found in the offical GNU Make Manual in [this](https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html) section.
+
+##### Wildcards
 
 The wildcard characters that can be used in a _makefile_ are ```*```, ```?``` and ```[ ... ]```, with the same meaning as in the Bash shell. For instance:
 
@@ -2661,11 +2681,16 @@ $ cmake --build . -- -j 4
 
 
 ### 5. References <a name="references"></a>
-* _"UNIX A History and a Memoir"_, Brian Kernighan
-  * Section 5.2: "Yacc, Lex, Make"
-* "GNU make" Manual is available at this [link](https://www.gnu.org/software/make/)
-* "_Modern CMake for C++_", Rafal Swidzinski
-  * This book is the main reference used in preparing **cmake** part of this lecture
-* ["CMake Tutorial"](https://cmake.org/cmake/help/latest/guide/tutorial/index.html)
-* "Mastering CMake Textbook" &mdash; an open source version is available at this [link](https://cmake.org/cmake/help/book/mastering-cmake/)
-* Online resources on shared libraries can be found at this [link](https://www.cprogramming.com/tutorial/shared-libraries-linux-gcc.html )
+
+* **make**
+	* _**"UNIX A History and a Memoir"**_, Brian Kernighan &mdash; a great historical reference, the relevant material for the history of **make** is in Section 5.2: "Yacc, Lex, Make"
+	* [POSIX make](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/make.html)
+	* [GNU Make Manual](https://www.gnu.org/software/make/manual/)
+
+* **cmake**
+	* _**"Modern CMake for C++"**_, Rafal Swidzinski &mdash; this book was the main reference used in preparing **cmake** part of this lecture
+	* [CMake Tutorial](https://cmake.org/cmake/help/latest/guide/tutorial/index.html)
+	* [Mastering CMake](https://cmake.org/cmake/help/book/mastering-cmake/) &mdash; open source online book
+
+* **shared libraries**
+	* Online resources on shared libraries can be found at this [link](https://www.cprogramming.com/tutorial/shared-libraries-linux-gcc.html )
