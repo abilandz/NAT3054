@@ -167,7 +167,7 @@ $ make hello
 makefile:3: *** missing separator.  Stop.
 ```
 
-This limitation can be overcome, if necessary, by using the special variable ```.RECIPEPREFIX``` &mdash; more on this later. 
+This limitation can be overcome, if necessary, by using the special variable ```.RECIPEPREFIX``` (GNU Make extension)  &mdash; more on this later. 
 
 We now demonstrate how, in a real-case scenario, to write a _makefile_ and use **make** for the following simple C/C++ project, which consists of two source files, named 'test1.C' and 'test2.C'. The content of 'test1.C' is:
 
@@ -206,7 +206,7 @@ run :
 clean :
 	rm test1 test2
 ```
-The first target in the makefile is always the default target, so for the above _makefile_ running **make** (no arguments) and **make all** is equivalent.
+The first target in the makefile is always the default target &mdash; for the above _makefile_, running **make** (no arguments) and **make all** is equivalent.
 
 All three files are placed in the same working directory:
 
@@ -313,7 +313,7 @@ ls -alt test1
 -rwxr-xr-x 1 abilandz abilandz 15960 Oct 11 15:55 test1
 ```
 
-As we can see, only the executable file 'test1' was recompiled, because only the _mtime_ flag of the source code 'test1.C' has changed, and **make** has automatically determined this — this is the main benefit of using **make**.
+As we can see, only the executable file 'test1' was recompiled, because only the _mtime_ flag of the source code 'test1.C' has changed, and **make** has automatically determined that — this is the main benefit of using **make**.
 
 Now we change the _mtime_ flag only of test2.C:
 
@@ -346,7 +346,7 @@ $ make run
  Hi from test2! Compilation time: Oct 11 2025 at 15:56:38
 ```
 
-And finally, to clean up the compiled executablet files, we have implemented the action **clean** in the _makefile_ via the following definition:
+And finally, to clean up the compiled executable files, we have implemented the action **clean** in the _makefile_ via the following definition:
 
 ```make
 clean :
@@ -372,7 +372,7 @@ makefile  test1.C  test2.C
 Finally, one can list all implemented actions in the _makefile_ by typing **make** + TAB + TAB:
 
 ```bash
-$ make + TAB +TAB
+$ make + TAB + TAB
 all    clean    run    test1    test2
 ```
 
@@ -421,7 +421,13 @@ all : clean
 clean :
 	rm someFiles
 ```
-This tells **make** to always interpret 'clean' as a target when **make all** is executed, even if a file with the same name 'clean' exists in the same directory where _makefile_ is placed. The name of the variable originates from the meaning of adjective "phony" in English, which can be understood best as something being fictitious or fake &mdash; therefore, in the above example, even if a file with the name 'clean' exists, it will be considered fictitious by **make**. It is considered to be a good style in writing _makefile_ to define ```.PHONY``` variable only in one place, usually near the top (e.g. ```.PHONY : clean run test```). More details on ```.PHONY``` can be found in the official GNU Make Manual in [this](https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html) section.
+This tells **make** to always interpret 'clean' as a target when **make all** is executed, even if a file with the same name 'clean' exists in the same directory where _makefile_ is placed. The name of the variable originates from the meaning of adjective "phony" in English, which can be understood best as something being fictitious or fake &mdash; therefore, in the above example, even if a file with the name 'clean' exists, it will be considered fictitious by **make**. It is considered to be a good style in writing _makefile_ to define ```.PHONY``` variable only in one place, usually near the top,e.g.
+
+```makefile
+.PHONY : clean run test
+```
+
+More details on ```.PHONY``` can be found in the official GNU Make Manual in [this](https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html) section.
 
 As another example, we readdress the previous failure when the command for a given action in _makefile_ is specified on a line that does not start with TAB:
 
@@ -464,7 +470,7 @@ Only the first character in the value of the `.RECIPEPREFIX` variable can be use
 
 are all equivalent &mdash; every recipe line must still begin with the ```-``` character. 
 
-On a side note, it is not possible to set the value of ```.RECIPEPREFIX``` to a single empty character directly, because **make** strips the trailing whitespace. But there exists a (slightly awkward) workaround also for that case:
+On a side note, it is not possible to set the value of ```.RECIPEPREFIX``` to a single empty character directly, because **make** strips the trailing whitespaces. But there exists a (slightly awkward) workaround also for that case:
 
 ```makefile
 E := 
@@ -511,10 +517,21 @@ A static library is commonly stored in a file with the extension ```.a```, while
 The stages needed in the project development utilizing shared libraries can be delineated as follows:
 
 1. _Source code_ &mdash; the standard code development from scratch.
-2. _Preprocessor_ &mdash; this stage deals with all the preprocessor directives, to programmatically modify the source code and prepare it for compilation. For instance, in the C/C++ programming language, this step involves processing all lines in the source code that start with a ```#```, such as ```#define```, ```#include```, etc. If the source code contains a line in the preamble ```#include <someHeaderFile.h>```, the preprocessor will literally inline the content of the header file ```someHeaderFile.h``` into that source code. No code compilation occurs at this stage, only programmatic manipulation of source code via the preprocessor. 
-3. _Compilation_ &mdash; once the source file has been preprocessed, the compilation takes place over the modified source code. In the C/C++ programming language, at this stage, the **gcc** compiler turns the source code from ```.c``` or ```.cxx``` files into an ```.o``` (object) files. An object file contains machine code specific to the underlying hardware, and it is ready to be included via linking in a final executable (but typically cannot be executed directly).
+
+2. _Preprocessor_ &mdash; this stage deals with all the preprocessor directives, to programmatically modify the source code and prepare it for compilation. For instance, in the C/C++ programming language, this step involves processing all lines in the source code that start with a ```#```, such as ```#define```, ```#include```, etc. If the source code contains a line in the preamble 
+
+    ```c++
+    #include <someHeaderFile.h>
+    ```
+
+	the preprocessor will literally inline the content of the header file ```someHeaderFile.h``` into that source code. No code compilation occurs at this stage, only programmatic manipulation of source code via the preprocessor. 
+
+3. _Compilation_ &mdash; once the source file has been preprocessed, the compilation takes place over the modified source code. In the C/C++ programming language, at this stage, the **gcc** compiler turns the source code from ```.c``` or ```.cxx``` file into an ```.o``` (object) file. An object file contains machine code specific to the underlying hardware, and it is ready to be included via linking in a final executable (but typically cannot be executed directly).
+
 4. _Linking_ &mdash; at this stage, all of the object files and shared libraries are linked together to make the final executable, which is ready to run. The executable can be started in the terminal from the shell, and is then handed off to the loader.
+
 5. _Loading_ &mdash; this stage happens when the program starts up. The program is scanned for references to shared libraries, and any references found are resolved; the shared libraries are then mapped into the program. This way, only at runtime, different programs re-use exactly the same pre-compiled code stored in the shared libraries.
+
 6. _Build_ &mdash; All stages above combined.
 
 All stages above are now illustrated with a simple example, in which a shared library is created for specific functions and then used in a program afterward.
