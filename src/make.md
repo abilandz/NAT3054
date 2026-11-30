@@ -414,14 +414,72 @@ all : clean
 clean :
 	rm someFiles
 ```
-It is ambiguous for the case when in the same directory where _makefile_ is placed there is also a file named 'clean'. In that case, upon executing **make all**, it is not clear whether 'clean' corresponds to the file named 'clean' (in which case its _mtime_ flag will be inspected by **make**), or to another target in the _makefile_ implemented under the name 'clean' (in which case the command **rm someFiles** would be executed). To remove such ambiguity, you can use the special variable ```.PHONY``` in the following way:
+It is ambiguous for the case when in the same directory where _makefile_ is placed there is also a file named 'clean'. In that case, upon executing **make all**, it is not clear whether 'clean' corresponds to the file named 'clean' (in which case its _mtime_ flag will be inspected by **make**), or to another target in the _makefile_ implemented under the name 'clean' (in which case the command **rm someFiles** would be executed). To remove such ambiguity, you can use the special variable ```.PHONY``` (GNU Make extension) in the following way:
 ```makefile
 .PHONY : clean
 all : clean
 clean :
 	rm someFiles
 ```
-This tells **make** to always interpret 'clean' as a target when **make all** is executed, even if a file with the same name 'clean' exists in the same directory where _makefile_ is placed. It is considered to be a good style in writing _makefile_ to define ```.PHONY``` variable only in one place, usually near the top (e.g. ```.PHONY : clean run test```). More details on ```.PHONY``` can be found in the offical GNU Make Manual in [this](https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html) section.
+This tells **make** to always interpret 'clean' as a target when **make all** is executed, even if a file with the same name 'clean' exists in the same directory where _makefile_ is placed. The name of the variable originates from the meaning of adjective "phony" in English, which can be understood best as something being fictitious or fake &mdash; therefore, in the above example, even if a file with the name 'clean' exists, it will be considered fictitious by **make**. It is considered to be a good style in writing _makefile_ to define ```.PHONY``` variable only in one place, usually near the top (e.g. ```.PHONY : clean run test```). More details on ```.PHONY``` can be found in the official GNU Make Manual in [this](https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html) section.
+
+As another example, we readdress the previous failure when the command for a given action in _makefile_ is specified on a line that does not start with TAB:
+
+```makefile
+hello : 
+ echo "Hello World"
+```
+
+Upon executing the above _makefile_ we get:
+
+```bash
+$ make hello
+makefile:3: *** missing separator.  Stop.
+```
+
+This can be fixed either using "tab-in-column-1" syntax:
+
+```makefile
+hello : 
+	echo "Hello World"
+```
+
+or by using the special variable ```.RECIPEPREFIX``` (GNU Make extension) as follows:
+
+```makefile
+.RECIPEPREFIX := -
+hello_1 : 
+-echo "Hello World #1"
+hello_2 : 
+-echo "Hello World #2"
+```
+
+Only the first character in the value of the `.RECIPEPREFIX` variable can be used to start each line in the recipe, i.e. the definitions
+
+```makefile
+.RECIPEPREFIX := -
+.RECIPEPREFIX := -+
+.RECIPEPREFIX := -+A
+```
+
+are all equivalent &mdash; every recipe line must still begin with the ```-``` character. 
+
+On a side note, it is not possible to set the value of ```.RECIPEPREFIX``` to a single empty character directly, because **make** strips the trailing whitespace. But there exists a (slightly awkward) workaround also for that case:
+
+```makefile
+E := 
+.RECIPEPREFIX := $E $E
+hello_1 : 
+ echo "Hello World #1"
+hello_2 : 
+ echo "Hello World #2"
+```
+
+More details on ```.RECIPEPREFIX``` variable can be found in the official GNU Make Manual in [this](https://www.gnu.org/software/make/manual/html_node/Special-Variables.html) section.
+
+
+
+
 
 ##### Wildcards
 
