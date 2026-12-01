@@ -1,6 +1,6 @@
 # make & cmake
 
-**Last update**: 20261129-1
+**Last update**: 20261201-1
 
 <!-- this is a comment -->
 
@@ -76,7 +76,7 @@ The key benefits of **make**:
 
 * Compilation is as efficient as possible — only modified source files are recompiled;
 * Trivial errors of forgetting to recompile the modified source file (for instance, files with important bugs fixed) are completely eliminated;
-* Solution for automation is general, and it can be used for any programming language whose compiler can be run with a shell command (or more generically, for any project where some files must be updated automatically from others whenever the others change);
+* Solution for automation is general, and it can be used for any programming language whose compiler can be run with a shell command (or more generally, for any project where some files must be updated automatically from others whenever the others change);
 * Declarative specification language written in the so-called _makefiles_.
 
 
@@ -85,7 +85,7 @@ The key benefits of **make**:
 
 ### 2. Makefile <a name="makefile"></a>
 
-Before using **make**, one must write a file called *makefile* that describes the relationships among files in your project and provides commands for updating each file. Once the _makefile_ is written, **make** uses that information and compares the modification time, i.e.  _mtime_ flag, of two files against each other. In **make**'s parlance, these two files are called _source_ and _target_. If the _source_'s _mtime_ flag is greater than the _target_'s _mtime_ flag (i.e., the _source_ was modified more recently than the _target_), then the _target_ needs to be rebuilt. 
+Before using **make**, a file called *makefile* has to be written that describes the relationships among files in your project and provides commands for updating each file. Once the _makefile_ is written, **make** uses that information and compares the modification time, i.e.  _mtime_ flag, of two files against each other. In **make**'s parlance, these two files are called _source_ and _target_. If the _source_'s _mtime_ flag is greater than the _target_'s _mtime_ flag (i.e., the _source_ was modified more recently than the _target_), then the _target_ needs to be rebuilt. 
 
 The content of the _makefile_ may look as follows:
 
@@ -103,7 +103,7 @@ action :
 	commands executed for the action (a.k.a. recipes for this action)
 ```
 
-By default, when **make** looks for the _makefile_, the **GNU** version of **make** tries the following names, with the following precedence: 'GNUmakefile', 'makefile' or 'Makefile'. In practice, you should call your _makefile_ either 'makefile' or 'Makefile'. However, if necessary, a custom name can be used with **make -f customMakeFile** or **make --file customMakeFile**. In what follows next, the content of the _makefile_ is stored for simplicity in the file named 'makefile'. 
+By default, when **make** looks for the _makefile_, the **GNU** version of **make** tries the following names, with the following precedence: 'GNUmakefile', 'makefile' or 'Makefile'. In practice, you should call your _makefile_ either 'makefile' or 'Makefile'. However, if necessary, a custom name can be used with **make -f customMakeFile** or **make --file customMakeFile**. In what follows next, the content of the _makefile_ is stored for simplicity always in the file named 'makefile'. 
 
 As it is customary, we can start with the 'Hello World' example for **make**, by having the following content in the _makefile_:
 
@@ -360,7 +360,7 @@ We can execute this action as follows:
 $ ls 
 makefile  test1  test1.C  test2  test2.C
 
-# Remove the object files:
+# Remove the executable files:
 $ make clean
 rm test1 test2
 
@@ -376,15 +376,17 @@ $ make + TAB + TAB
 all    clean    run    test1    test2
 ```
 
+In the next section, it is demonstrated how variables and wildcards can be used in a _makefile_.
 
 
 
 
-####  Variables and wildcards in the makefile
+
+####  Variables, wildcards and gotchas in a _makefile_
 
 ##### User-defined variables
 
-Variables are defined and later used in the _makefile_ with the following syntax:
+Variables are defined and later used in a _makefile_ with the following syntax:
 
 ```makefile
 someVariable = "Hello World"
@@ -392,7 +394,7 @@ hello :
 	echo $(someVariable)
 ```
 
-After executing:
+After executing we get:
 
 ```bash
 $ make hello
@@ -405,9 +407,9 @@ Variable names are case-sensitive, and can be any sequence of characters not con
 
 ##### Special variables
 
-An exception are variables beginning with ```.``` and an uppercase letter, which can have a special meaning to **make** itself (e.g. the special variables ```.PHONY```, ```.RECIPEPREFIX```, etc.).
+An exception are variables beginning with ```.``` and an uppercase letter, which can have a special meaning to **make** itself (for instance, ```.PHONY```, ```.RECIPEPREFIX```, etc.).
 
-For instance, the following  _makefile_ content is in general ambiguous:
+As a first example, we consider the following _makefile_ whose content is in general ambiguous:
 
 ```makefile
 all : clean
@@ -421,7 +423,7 @@ all : clean
 clean :
 	rm someFiles
 ```
-This tells **make** to always interpret 'clean' as a target when **make all** is executed, even if a file with the same name 'clean' exists in the same directory where _makefile_ is placed. The name of the variable originates from the meaning of adjective "phony" in English, which can be understood best as something being fictitious or fake &mdash; therefore, in the above example, even if a file with the name 'clean' exists, it will be considered fictitious by **make**. It is considered to be a good style in writing _makefile_ to define ```.PHONY``` variable only in one place, usually near the top,e.g.
+This tells **make** to always interpret 'clean' as a target when **make all** is executed, even if a file with the same name 'clean' exists in the same directory where _makefile_ is placed. The name ```.PHONY``` originates from the meaning of the adjective "phony" in English, which can be understood best as something being fictitious or fake &mdash; therefore, in the above example, even if a file with the name 'clean' exists, its existence will be considered fictitious by **make**. It is considered to be a good style in writing _makefile_ to define ```.PHONY``` variable only in one place, usually near the top:
 
 ```makefile
 .PHONY : clean run test
@@ -429,14 +431,14 @@ This tells **make** to always interpret 'clean' as a target when **make all** is
 
 More details on ```.PHONY``` can be found in the official GNU Make Manual in [this](https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html) section.
 
-As another example, we readdress the previous failure when the command for a given action in _makefile_ is specified on a line that does not start with TAB:
+As another example, we readdress the previously mentioned failure when the command for a given action in _makefile_ is specified on a line that does not start with TAB:
 
 ```makefile
 hello : 
  echo "Hello World"
 ```
 
-Upon executing the above _makefile_ we get:
+Upon executing the above _makefile_ we got:
 
 ```bash
 $ make hello
@@ -492,7 +494,7 @@ More details on ```.RECIPEPREFIX``` variable can be found in the official GNU Ma
 The wildcard characters that can be used in a _makefile_ are ```*```, ```?``` and ```[ ... ]```, with the same meaning as in the Bash shell. For instance:
 
 ```makefile
-# Remove all files with an extension .o:
+# Remove all intermediate object files with an extension .o:
 clean:
 	rm -f *.o
 ```
@@ -501,8 +503,39 @@ clean:
 
 
 
+##### Gotchas
 
+In this section we summarize a few surprising behaviors and hidden traps you can encounter when writing a _makefile_.
 
+* **```=``` vs ```:=``` at variable initialization.** To illustrate the difference, we consider the following _makefile_:
+
+    ```makefile
+    var1 = someValue
+    var2 := someOtherValue
+    ```
+	The difference in behavior of ```var1``` and ```var2``` is subtle: ```var2``` will get initialized only once to ```someOtherValue``` immediately at the parsing step, while ```var1``` will get initialized to ```someValue``` only when ```var1``` is actually used (the so-called _'lazy'_ initialization) and it will get re-initialized each next time ```var1``` is used. This will make a difference when ```someValue``` and ```someOtherValue``` are defined in terms of some other variables which can change later in the _makefile_ &mdash;  in that case, only ```var1``` will get updated. 
+
+* **Comments.** If you want to comment out one or more commands for a given target in a _makefile_, the symbol ```#``` can be used but it has to be used in the right place. This is the correct example:
+
+	```makefile
+	target :
+	#	someCommand
+	```
+	It produces nothing when the target named 'target' is executed:
+	```bash
+	$ make
+	make: Nothing to be done for 'target'.
+	```
+	And this is a typical mistake
+	```makefile
+	target :
+		#someCommand
+	```
+    because it leads to the following unnecessary and misleading printout:
+    ```bash
+    $ make
+	#someCommand
+    ```
 
 
 ### 3. Shared libraries <a name="shared.libraries"></a>
