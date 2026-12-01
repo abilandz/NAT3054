@@ -1,6 +1,6 @@
 # make & cmake
 
-**Last update**: 20261201-1
+**Last update**: 20261201-2
 
 <!-- this is a comment -->
 
@@ -540,12 +540,12 @@ In this section we summarize a few surprising behaviors and hidden traps you can
 
 ### 3. Shared libraries <a name="shared.libraries"></a>
 
-Libraries are pre-existing code that is compiled and ready to use. When a logically distinct set of functions is available, it is helpful to build a library from that set of functions, so that the same source code doesn't have to be copied into the current project and recompiled repeatedly. If a bug fix or new feature needs to be implemented in a given function, it must be done only in one place. There are two types of libraries:
+Libraries are pre-existing code that is compiled and ready to use. When a logically distinct set of functions is available, it is helpful to build a library from that set, so that the same source code doesn't have to be copied into the current project and recompiled repeatedly. If a bug fix or new feature needs to be implemented in a given function, it must be implemented only in that function. There are two types of libraries:
 
 - _static_ &mdash; the actual library is placed in the final program during compilation;
-- _shared_ &mdash; only a reference to the library is placed inside the final program (i.e. the program is _linked_ with a library).
+- _shared_ &mdash; only a reference to the library is placed inside the final program (i.e. the program is _dynamically linked_ with a library).
 
-A static library is commonly stored in a file with the extension ```.a```, while a shared library is stored in a file with the ```.so``` extension. The main disadvantage of static libraries is code bloat and the resulting waste of disk space, as the same code with pre-compiled functions appears in multiple programs. In addition, if a change is introduced in a static library, all programs using that library must be recompiled. On the other hand, programs linked with shared libraries do not need to be recompiled when changes are introduced in those libraries &mdash; only the libraries themselves need to be recompiled. When it comes to performance, programs using static libraries will run slightly faster, because all the symbols in the library are already resolved at compile time (with shared libraries, they need to be resolved at run time). Once compiled, programs using static libraries no longer depend on those libraries, which removes the external dependency on library version (this is particularly relevant when a major upgrade of the underlying operating system is performed, during which most libraries are updated to a newer version). In what follows next, we focus on shared libraries, using as an example code written in the C/C++ programming language, and compiled using the open-source **gcc** compiler (originally, _GNU C Compiler_, later renamed into _GNU Compiler Collection_).
+A static library is commonly stored in a file with the extension ```.a``` ("archive"), while a shared library is stored in a file with the extension ```.so``` ("shared object"). The main disadvantage of static libraries is code bloat and the resulting waste of disk space, as the same code with pre-compiled functions appears in multiple programs. In addition, if a change is introduced in a static library, all programs using that library must be recompiled. On the other hand, programs linked with shared libraries do not need to be recompiled when changes are introduced in those libraries &mdash; only the libraries themselves need to be recompiled. When it comes to performance, programs that use static libraries will run slightly faster, because all the symbols in the library are already resolved at compile time (with shared libraries, they must be resolved at run time). Once compiled, programs that use static libraries no longer depend on those libraries, removing the external dependency on library versions (this is particularly relevant when a major upgrade of the underlying operating system is performed, during which most libraries are updated to newer versions). In what follows next, we focus on shared libraries, using as an example code written in the C/C++ programming language, and compiled using the open-source **gcc** compiler (originally, _GNU C Compiler_, later renamed into _GNU Compiler Collection_).
 
 The stages needed in the project development utilizing shared libraries can be delineated as follows:
 
@@ -605,7 +605,7 @@ Finally, the main program (executable) is in the file ```test.cxx```, and it is 
 int main() {
   puts("This is a shared library test...");
   Hello();
-  Bye();  
+  Bye();
   return 0;
 }
 ```
@@ -619,14 +619,14 @@ In this exercise, we will make a library for functions implemented in ```functio
 For compilation of the source code, we use the **gcc** compiler, and we have to compile using the flag ```-fpic``` to create position-independent code (this flag is mandatory for shared libraries, because the generated machine code will not be dependent on a specific address in memory, which is important when several shared libraries are loaded simultaneously in the memory):
 
 ```bash
-# Check the content of current working directory:
+# Check the content of the current working directory:
 $ ls
 functions.cxx  functions.h
 
 # Compile:
 $ gcc -c -Wall -Werror -fpic functions.cxx
 
-# Check again the content of current working directory:
+# Check again the content of the current working directory:
 $ ls 
 functions.cxx  functions.h  functions.o 
 ```
@@ -651,7 +651,7 @@ As it can be seen above, this step produced a shared library in the file _libfun
 
 **Step 4: Linking with a shared library**
 
-Let us compile our main program from the source code _test.C_, by linking it with the shared library in the file _libfunctions.so_, to create our final executable named **test**:
+Let us compile our main program from the source code _test.cxx_, by linking it with the shared library in the file _libfunctions.so_, to create our final executable named **test**:
 
 ```bash
 # Compile and link:
@@ -676,8 +676,8 @@ Since our shared library _libfunctions.so_ is in the current working directory, 
 
 ```bash
 # Compile and link, telling gcc that the shared library
-# "libfunctions.so" is in PWD:
-gcc -L $PWD -Wall -o test test.cxx -l functions
+# 'libfunctions.so' is in the current working directory:
+$ gcc -L $PWD -Wall -o test test.cxx -l functions
 ```
 
 We have now successfully linked our executable **test** with the pre-compiled shared library _libfunctions.so_.
@@ -686,7 +686,7 @@ We have now successfully linked our executable **test** with the pre-compiled sh
 
 **Step 5: Loading the shared library at runtime and executing the main programme**
 
-Before a program can be executed, the executable must be loaded from the disk into the primary memory (RAM). This is accomplished by the _loader_, an essential part of an underlying operating system that is responsible for loading programs and libraries into memory. However, if we attempt after compilation and linking to execute our final executable **test**, we get yet another error:
+Before a program can be executed, the executable must be loaded from the disk into the primary memory (RAM). This is accomplished by the _loader_, an essential part of an underlying operating system that is responsible for loading programs and libraries into memory. However, if we attempt immediately after the compilation and the linking step to execute our final executable **test**, we get yet another error:
 
 ```bash
 $ ./test
@@ -757,41 +757,42 @@ This is a shared library test...
 
 This becomes particularly beneficial if we have compiled our main programme against many external shared libraries.
 
-Finally, all the above steps are automated with the following example _makefile_:
+
+
+**Step 7: Automating the project build with makefile**
+
+Finally, all the above steps can be automated with **make** using the following example _makefile_:
 
 ```bash
 workDir = ${PWD}
 
-test : test.cxx
-        gcc -L $(workDir) -Wall -o test test.cxx -l functions
+all : libfunctions.so test
 
-fun : functions.o
+test : test.cxx
+	gcc -L $(workDir) -Wall -o test test.cxx -l functions
+
+libfunctions.so : functions.o
+	gcc -shared -o libfunctions.so functions.o
 
 functions.o : functions.cxx functions.h
-        gcc -c -Wall -Werror -fpic functions.cxx
-        gcc -shared -o libfunctions.so functions.o
-        gcc -L $(workDir) -Wall -o test test.cxx -l functions
-        export LD_LIBRARY_PATH=$(workDir):${LD_LIBRARY_PATH}
-        ls -alt functions*
-
-all : functions.o test
+	gcc -c -Wall -Werror -fpic functions.cxx
 
 clean :
-        cd $(workDir) && rm *.o
+	cd $(workDir) && rm *.o *.so test
 
 run :
-        ./test
+	@LD_LIBRARY_PATH=$(workDir) ./test
 ```
 
 With such _makefile_, we can simply execute:
 
 ```bash
-make all
+$ make all
 ```
 
-If the source code of either 'functions.cxx' or 'functions.h' has been changed, **make** will automatically go through all steps needed to build a share library 'libfunctions.so', but the executable **test** won't be recompiled, because there were no changes in 'test.cxx'.
+If the source code of either ```functions.cxx``` or ```functions.h``` has been changed, **make** will automatically go through all steps needed to build a shared library ```libfunctions.so```, but the executable **test** won't be recompiled, because there were no changes in ```test.cxx```.
 
-Vice versa, if there were changes only in the 'test.cxx', the executable **test** will be recompiled from scratch, but the same precompiled shared library 'libfunctions.so' will be used and linked at runtime, since there were no changes in neither 'functions.cxx' nor 'functions.h', 
+Vice versa, if there were changes only in the ```test.cxx```, the executable **test** will be recompiled from scratch, but the same pre-compiled shared library ```libfunctions.so``` will be used and linked at runtime, since there were no changes in neither ```functions.cxx``` nor ```functions.h```.
 
 
 
