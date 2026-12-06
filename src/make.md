@@ -1,6 +1,6 @@
 # make & cmake
 
-**Last update**: 20261201-2
+**Last update**: 20261206-1
 
 <!-- this is a comment -->
 
@@ -805,15 +805,15 @@ Vice versa, if there were changes only in the ```test.cxx```, the executable **t
 
 ### 4. The final step: **cmake** <a name="the.final.step.cmake"></a>
 
-CMake ('cross-platform make') is an advanced software development tool used primarily to automate the creation of configuration files for standard native build tools, such as _makefiles_ for the **make** tool. It was originally designed by Bill Hoffman and released in 2000 by Kitware, Inc., a technology company headquartered in Clifton Park, New York, with an initial focus on 3D biomedical imaging of the human body. 
+CMake ("Cross-platform make") is an advanced software development tool used primarily to automate the creation of configuration files for standard native build tools, such as _makefiles_ for the **make** build system. It was originally designed by Bill Hoffman and released in 2000 by Kitware, Inc., a technology company headquartered in Clifton Park, New York, with an initial focus on 3D biomedical imaging of the human body. 
 
-As its name suggests, CMake is cross-platform, meaning it can be used transparently to build projects in an automated manner on various underlying operating systems, including Linux, Windows, and macOS. By default, CMake assumes that the project is written in C or C++, but upon reconfiguration, it can also build projects written in other languages, including Fortran, Objective-C/C++, C#, Java, and others.
+As its name suggests, CMake is cross-platform, meaning it can be used transparently to build projects in an automated manner on various operating systems, including Linux, Windows, and macOS. By default, CMake assumes that the project is written in C or C++, but upon reconfiguration, it can also build projects written in other languages, including Fortran, Objective-C/C++, C#, CUDA, and others.
 
-CMake consists of five native executables: **cmake**, **ctest**, **cpack**, **cmake-gui**, and **ccmake**. In this lecture, only **cmake** is covered in detail, and therefore CMake and **cmake** in what follows next will be used interchangeably.
+CMake consists of five native executables: **cmake**, **ctest**, **cpack**, **cmake-gui**, and **ccmake**. In this lecture, only **cmake** is covered in detail, and in the remainder of this lecture therefore CMake and **cmake** will be used interchangeably.
 
 #### Installing cmake
 
-By default, **cmake** is not installed on Linux distributions. To install the currently supported version for a given Linux distribution, one can proceed by using the standard packaging tools for that distribution, e.g. **apt** ("Advanced Package Tool") on Ubuntu:
+By default, **cmake** is often not installed on Linux distributions. To install the default version provided by a given Linux distribution, one can proceed by using the standard packaging tools for that distribution, e.g. using **apt** ("Advanced Package Tool") on Ubuntu:
 
 ```bash
 # Install cmake as a root:
@@ -826,12 +826,12 @@ cmake version 3.22.1
 CMake suite maintained and supported by Kitware (kitware.com/cmake).
 ```
 
-In a case when the custom **cmake** version needs to be compiled (e.g. when a newer version is required than the one currently shipped by default on a given Linux distribution), one proceeds as follows:
+If the custom **cmake** version needs to be built from source (e.g. when a newer version is required than the default one shipped by the Linux distribution), one proceeds as follows:
 
 ```bash
 # In case you have admin privileges, uninstall the default outdated 
 # version which was shipped by the Linux package manager. 
-# Othwerwise, skip this step:
+# Otherwise, skip this step:
 $ sudo apt remove --purge --auto-remove cmake
 
 # Download the custom version, e.g. 3.23.1, in some directory:
@@ -876,19 +876,19 @@ cmake version 3.23.1
 
 CMake suite maintained and supported by Kitware (kitware.com/cmake).
 
-# a) In case you have admin privilages, execute the command below,
-# othwerwise, skip this step:
+# a) In case you have admin privileges, execute the command below
+# to install cmake in /usr/local (by default). Otherwise, skip this step:
 $ sudo make install
 
-# b) If you do not have admin privilages, simply add a new 
-# install directory to PATH with higher precedence:
+# b) If you do not have admin privilages, simply add a new install directory
+# to the PATH environment variable with a higher precedence:
 $ export PATH=$HOME/cmake/cmake-3.23.1/bin:$PATH
 $ which cmake
 /home/abilandz/cmake/cmake-3.23.1/bin/cmake
 
 # In case the call to old version is still hashed by Bash 
 # for quicker access, simply execute (this step is harmless in any case):
-$ hash -d cmake
+$ hash -d cmake 2>/dev/null
 
 # Check which version of cmake is now the default one:
 $ cmake --version
@@ -906,11 +906,13 @@ CMake suite maintained and supported by Kitware (kitware.com/cmake).
 Conceptually, when building a project, **cmake** goes through three different stages:
 
 1. _Configuration_:
-   * collects all details about the underlying environment (e.g. which compilers are available for the languages **cmake** supports);
-   * performs simple tests (e.g. whether a simple program can be compiled with found compilers);
-   * parses through the mandatory configuration file "CMakeLists.txt" (written in **cmake**'s native scripting language!), and executes it line-by-line;
-   * all gathered information is stored in a new output directory, the _build tree_, which is used in the generation stage (e.g. paths to found compilers are stored permanently within the _build tree_ in a file called "CMakeCache.txt"). 
+	* collects all details about the underlying environment (e.g. which compilers are available for the languages **cmake** supports);
+	* performs simple tests (e.g. whether a simple program can be compiled with found compilers);
+	* parses the mandatory configuration file "CMakeLists.txt" (written in **cmake**'s own scripting language), and executes it line-by-line;
+	* all gathered information is stored in a new output directory, the _build tree_ (also called the _binary tree_), which is used in the generation stage (e.g. paths to found compilers are stored permanently within the _build tree_ in a file called "CMakeCache.txt", etc.). 
+
 2. _Generation_ &mdash; at this stage, **cmake** generates for the current environment automatically the suitable configuration files for native build tools (e.g. _makefiles_ for **make**). 
+
 3. _Building_ &mdash; native build tools (e.g. **make**) are run to produce the final executables or libraries for this project. Everything that is created (e.g. object files, the final executable or library, build logs, etc.) during the build process by the native build tool is also stored within the _build tree_. 
 
 Diagrammatically, the evolution of the project after all stages of **cmake** are executed can be described as follows:
@@ -951,40 +953,40 @@ flowchart TB
  
 ```
 
-Before running **cmake**, one needs to prepare a mandatory configuration file "CMakeLists.txt". At least one such file needs to be prepared and placed in the root directory of the project, before **cmake** can be executed for that project. 
+Before running **cmake**, a mandatory configuration file "CMakeLists.txt" must be created. At least one such file needs to be prepared and placed in the root directory of the project, before **cmake** can be executed for that project. 
 
 After the configuration file "CMakeLists.txt" is written, the configuration and generation stages are accomplished by executing the following command in the same directory where "CMakeLists.txt" is placed:
 
 ```bash
-cmake -B buildTree -S sourceTree
+$ cmake -B buildTree -S sourceTree
 ```
 
-where "sourceTree" is the name or path of a directory in which the source code of the project is placed (the most frequent naming convention is simply "src"), and "buildTree" is a name (the most frequent naming convention is simply "build") of new directory created by **cmake** in which the output of configuration and generation stage is stored (e.g. the file "CMakeCache.txt" and _makefiles_ for **make**, etc.). 
+where "sourceTree" is the name or path of a directory in which the source code of the project is placed (the most frequent naming convention is simply "src"), and "buildTree" is a name (the most frequent naming convention is simply "build") of a new directory created by **cmake** in which the output of configuration and generation stage is stored (e.g. the file "CMakeCache.txt" and _makefiles_ for **make**, etc.). 
 
 The final building stage commences after executing:
 
 ```bash
-cmake --build buildTree
+$ cmake --build buildTree
 ```
 
-The name or path of "buildTree" must be the same as in the previous step. One can profile and optimize this stage with additional flags, for instance:
+The name or path of "buildTree" must be the same as in the previous step. One can optimize this stage with additional flags, for instance:
 
 ```bash
-# build the project using 10 cores and provide verbose output:
-cmake --build buildTree -j 10 -v
+# build the project using 10 CPU cores and provide verbose output:
+$ cmake --build buildTree -j 10 -v
 ```
 
 It is also possible via **cmake** to supply options for the native build tool which will be used (e.g. **make**) with the following syntax:
 
 ```bash
 # build the project using non-default settings for 'make':
-cmake --build buildTree -- someFlagsForMake
+$ cmake --build buildTree -- someFlagsForMake
 ```
 
 If the build succeeded, the final executable will be in the "buildTree" directory, and can be immediately tested with:
 
 ```bash
-./buildTree/finalExecutable
+$ ./buildTree/finalExecutable
 ```
 
 Typically, the project's code is added under a version control system (e.g. using Git), and therefore it is important to maintain the content of "sourceTree" clean and separate from the content of "buildTree". 
@@ -995,10 +997,10 @@ Before we start discussing the **cmake** projects in detail, a quick passage thr
 
 #### The native scripting language in cmake
 
-A "Hello World!" example in the native scripting language in **cmake** amounts to the following code saved in the script file named "hello.cmake":
+A "Hello World!" example in the native scripting language in **cmake** looks like the following code saved in the script file named "hello.cmake":
 
 ```cmake
-# An example of a 'cmake' script:
+# An example of 'cmake' script:
 cmake_minimum_required(VERSION 3.22)
 message("Hello World!")
 ```
@@ -1010,7 +1012,7 @@ $ cmake -P hello.cmake
 Hello World!
 ```
 
-The flag ```-P``` is important, and it instructs **cmake** that no configuration or generation step needs to be performed when the script is executed. Without using this flag, **cmake** expects the mandatory configuration file "CMakeLists.txt"  to be available, and in addition **cmake** will automatically perform a lot of additional actions behind the scene. A few other general remarks:
+The flag ```-P``` is important, and it instructs **cmake** that no configuration or generation step needs to be performed when the script is executed. Without using this flag, **cmake** expects the mandatory configuration file "CMakeLists.txt"  to be available, and in addition **cmake** will automatically perform a lot of additional actions behind the scenes. A few other general remarks:
 
 1. _Command invocation_ &mdash; In general, in scripts or in configuration files, **cmake** commands use the following syntax:
 
@@ -1018,16 +1020,16 @@ The flag ```-P``` is important, and it instructs **cmake** that no configuration
     command_name(command arguments)
     ```
 
-    To name the commands, wide-spread convention is to follow _snake_case_ naming convention. Command arguments _can not_ be replaced with a call to another command, whose output will be in-lined as arguments to the current command, i.e. this syntax is not supported:
+    To name the commands, widespread convention is to follow _snake_case_ naming convention. Command arguments _cannot_ be replaced with a call to another command, whose output will be in-lined as arguments to the current command, i.e. this syntax is not supported:
 
     ```cmake
     # this is NOT supported in 'cmake' scripting language:
-    command_name(some_other_command_name(command arguments))
+    command_name(other_command_name(command arguments))
     ```
 
     There can be only one command per line, therefore terminating semi-colon ```;``` is not needed.
 
-2. The command **cmake_minimum_required()** is not mandatory in the scripts, but it is mandatory in the configuration file "CMakeLists.txt". This command checks the version of the currently installed **cmake**, and to ensure consistent behaviour of all commands across different **cmake** versions, it is strongly recommended to be used in scripts as well. If the used version of **cmake** is older than the one specified via this command in the script or configuration file, the following error message will be printed:
+2. _Version check_ &mdash; The command **cmake_minimum_required()** is not mandatory in the scripts, but it is mandatory in the configuration file "CMakeLists.txt". This command checks the version of the currently installed **cmake**, and to ensure consistent behaviour of all commands across different **cmake** versions, it is strongly recommended to use it in scripts as well. If the used version of **cmake** is older than the one specified via this command in the script or configuration file, the following error message will be printed:
 
     ```cmake
     CMake Error at CMakeLists.txt:3 (cmake_minimum_required):
@@ -1035,22 +1037,22 @@ The flag ```-P``` is important, and it instructs **cmake** that no configuration
     ```
     This can happen frequently, in fact, when running remotely on large-scale computing facilities, on which software is not updated too regularly. In that case, one needs to install the custom **cmake** version from source in the personal home directory, as explained in the previous section, to ensure consistent behaviour of all commands used in the scripts.
 
-3. _Comments_ &mdash; The **cmake** scripting language supports two types of comments: single-line and multi-line. Single-line comments start with the hash symbol ```#``` and behave similarly as in shell. Multi-line comments are started with the two opening brackets ```[``` with any number of ```=``` characters between them, and closed with the same compound delimiter, just each ```[``` is replaced with ```]```. For instance, multi-line comments can be embedded within
+3. _Comments_ &mdash; The **cmake** scripting language supports two types of comments: single-line and multi-line. Single-line comments start with the hash symbol ```#``` and behave similarly to those in shell. Multi-line comments also start with the hash symbol ```#```, followed by two opening brackets ```[``` with any number of ```=``` characters between them, and are closed with the matching delimiter in which each ```[``` is replaced by ```]```. For instance, multi-line comments can be embedded within
 
     ```cmake	   
     #[[
     this line is commented out
     this line is commented out as well
-    #]]
+    ]]
     ```
 
-    or within:
+    or within
 
     ```cmake
     #[==[
     this line is commented out
     this line is commented out as well
-    #]==]
+    ]==]
     ```
 
 4. _Line endings_ &mdash; Being a cross-platform tool, **cmake** will transparently read scripts and configuration files whether lines are terminated with ```\n``` (Linux style) or ```\r\n``` (Windows style).
@@ -1067,7 +1069,7 @@ Naively, one would attempt to save the output of **cmake** script by using the r
 $ cmake -P hello.cmake > hello.txt
 ```
 
-While this would work on Linux, it will not work on any GUI-based project on Windows, and the main point of using **cmake**, namely to have platform-independent configuration files for the build, is lost.
+While this would work on Linux, it will not work reliably on GUI-based projects on Windows, and the main point of using **cmake**, namely to have platform-independent configuration files for the build, is lost.
 
 Instead, one can use the command **file** from the **cmake** scripting language as follows:
 
@@ -1089,18 +1091,17 @@ the requested new file "hello.txt" is automatically created, with the following 
 $ cat hello.txt
 
  I am writing to a file...
-
 ```
 
-On whichever platform this script is executed, **cmake** will ensure transparently that the file "hello.txt" is created and the requested content is written into it with the **cmake**'s command **file**. Otherwise, the above script would have to be written separately for each operating system, using directly native tools available on that operating system.
+Regardless of the platform on which this script is executed, **cmake** will transparently ensure that the file "hello.txt" is created and the requested content is written into it with **cmake**'s command **file**. Otherwise, the above script would have to be written separately for each operating system, using the native tools available on that operating system. The command **file** will be discussed in more detail again in later sections.
 
 
 
 ##### Variables
 
-In the **cmake**'s scripting language, variables are set with the internal command **set()** using the following syntax:
+In **cmake**'s scripting language, variables are set with the internal command **set()** using the following syntax:
 
-```cmaks
+```cmake
 set(varName "some content")
 ```
 
@@ -1119,7 +1120,7 @@ $ cmake -P var_1.cmake
 hi there
 ```
 
-Double quotes are important as they preserve the empty characters. Unlike in shell, single quotes have to special meaning in this context, i.e. the definition ```set(Var 'hi there')``` would reference the content of variable ```Var``` as ```'hithere'```. Also, when referencing the content of variables curly braces are mandatory, without them, the printout of ```message($Var)``` would be ```$Var```, even if ```Var``` was set to some value. All variables in **cmake** are stored internally as strings.
+Double quotes are important because they preserve spaces. Unlike in shell, single quotes have no special meaning in this context, i.e. the definition ```set(Var 'hi there')``` would reference the content of variable ```Var``` as ```'hithere'```. Also, when referencing the content of variables curly braces are mandatory, without them, the printout of ```message($Var)``` would be ```$Var```, even if ```Var``` was set to some value. All variables in **cmake** are stored internally as strings.
 
 On evaluation of variable content, **cmake** will recursively perform all variable references. To illustrate that, we store the following code in the script named "var_2.cmake":
 
@@ -1139,7 +1140,7 @@ hi there
 
 In the first recursive step, **cmake** referenced the content of variable ```tmp``` and replaced it with "iable". In the second recursive step, **cmake** referenced the content of variable ```Variable``` and replaced it with "hi there".
 
-In case variable needs to be removed, that can be achieved with the command **unset(someVar)**.
+If a variable needs to be removed, that can be achieved with the command **unset(someVar)**.
 
 There are three categories of variables in **cmake**:
 
@@ -1147,63 +1148,62 @@ There are three categories of variables in **cmake**:
 
 2. _environment_ &mdash; when **cmake** is started in a particular environment, it automatically extracts and stores internally variables defined in that environment. After that, in that running **cmake** instance, their content is referenced with the syntax ```$ENV{VarName}```. Their content can be changed using **set(ENV{someVar})** command or unset via **unset(ENV{someVar})**, but when that instance of **cmake** terminates, those changes won't be propagated globally into the environment in which **cmake** is running. By analogy with a shell, **cmake**'s environment variables behave like shell environment variables which were not exported. For instance, if we have the following script "var_3.cmake":
 
-   ```cmake
-   cmake_minimum_required(VERSION 3.22)
-   set(ENV{HOSTNAME} "nidoqueen")
-   message($ENV{HOSTNAME})
-   ```
+    ```cmake
+    cmake_minimum_required(VERSION 3.22)
+    set(ENV{HOSTNAME} "nidoqueen")
+    message($ENV{HOSTNAME})
+    ```
 
-   we can test its behavior and scope definition on a hostname "napalm" as follows:
+	we can test its behavior and scope definition on a hostname "napalm" as follows:
 
-   ```bash
-   # shell is printing the content of env. variable HOSTNAME:
-   $ echo $HOSTNAME
-   napalm
-   
-   # cmake is printing the content of env. variable HOSTNAME,
-   # valid only internally in this instance of cmake:
-   $ cmake -P var_3.cmake
-   nidoqueen
-   
-   # shell is printing the content of env. variable HOSTNAME:
-   $ echo $HOSTNAME
-   napalm
-   ```
+    ```bash
+    # shell is printing the content of env. variable HOSTNAME:
+    $ echo $HOSTNAME
+    napalm
 
-   Some environment variables have a special meaning to **cmake**, and changing their values will change **cmake**'s behavior during build. A list of all such environment variables can be found in the official **cmake** documentation under [cmake-env-variables(7)](https://cmake.org/cmake/help/latest/manual/cmake-env-variables.7.html). For instance, the content of environment variable ```CXX``` determines the executable which will be used to compile C++ source code. The ```CXX``` variable is used by **cmake** only in the first configuration to determine C++ compiler &mdash; after that, the value of `CXX` is stored in the cache as another variable ```CMAKE_CXX_COMPILER```.  Similar variables exist for other languages which **cmake** supports, e.g. ```FC``` is used for Fortran compiler found in configuration stage, whose value is stored in cache as ```CMAKE_Fortran_COMPILER```, etc.
+    # cmake is printing the content of env. variable HOSTNAME,
+    # valid only internally in this instance of cmake:
+    $ cmake -P var_3.cmake
+    nidoqueen
 
-   Once **cmake**'s environment variables are stored during the configuration stage in the cache variables (like ```CMAKE_CXX_COMPILER``` or ```CMAKE_Fortran_COMPILER```), their content is persistent afterward during build (i.e. changing manually the content of ```CXX``` will have no effect during build, because the information about C++ compiler is retrieved later only from ```CMAKE_CXX_COMPILER```). 
+    # shell is printing the content of env. variable HOSTNAME:
+    $ echo $HOSTNAME
+    napalm
+    ```
+
+	Some environment variables have a special meaning to **cmake**, and changing their values will change **cmake**'s behavior during build. A list of all such environment variables can be found in the official **cmake** documentation under [cmake-env-variables(7)](https://cmake.org/cmake/help/latest/manual/cmake-env-variables.7.html). For instance, the content of environment variable ```CXX``` determines the executable which will be used to compile C++ source code. The ```CXX``` variable is used by **cmake** only in the first configuration to determine C++ compiler &mdash; after that, the value of `CXX` is stored in the cache as another variable ```CMAKE_CXX_COMPILER```.  Similar variables exist for other languages which **cmake** supports, e.g. ```FC``` is used for Fortran compiler found in configuration stage, whose value is stored in cache as ```CMAKE_Fortran_COMPILER```, etc.
+
+	Once **cmake**'s environment variables are stored during the configuration stage in the cache variables (like ```CMAKE_CXX_COMPILER``` or ```CMAKE_Fortran_COMPILER```), their content is persistent afterward during build (i.e. changing manually the content of ```CXX``` will have no effect during build, because the information about C++ compiler is retrieved later only from ```CMAKE_CXX_COMPILER```). 
 
 3. _cache_ &mdash; these variables are permanently stored within a build tree of particular project, in a file named "CMakeCache.txt". Therefore, they have relevance only during the build of the project, when the build tree is automatically generated by **cmake**. In particular, cache variables cannot be used in standalone **cmake** scripts, like normal and environment variables. In essence, cache variables hold permanently information gathered during the project configuration stage (e.g. path to compilers, linkers, etc.), which is referenced from them in the subsequent stages in the build of the project. Their content is referenced either with the standard syntax ```${variableName}```, or equivalently with a more specific syntax ```$CACHE{variableName}```. However, to set them, a special syntax has to be used:
 
-   ```cmake
-   set(variableName variableValue CACHE variableType variableComment [FORCE])
-   ```
+    ```cmake
+    set(variableName variableValue CACHE variableType variableComment [FORCE])
+    ```
 
-   Typically, after the configuration stage is done, one can use the above command to overwrite manually content of some cache variables before the project build starts. For instance, if after configuration stage the outdated **gcc** compiler was found by **cmake** and stored in the cache variable ```CMAKE_CXX_COMPILER```, one can manually this way set the content of that variable to the newer **gcc** version available. 
+	Typically, after the configuration stage is done, one can use the above command to overwrite manually content of some cache variables before the project build starts. For instance, if after configuration stage the outdated **gcc** compiler was found by **cmake** and stored in the cache variable ```CMAKE_CXX_COMPILER```, one can manually this way set the content of that variable to the newer **gcc** version available. 
 
-   In the above general syntax, "CACHE" is a keyword and it has to be always there. The supported "variableType" includes most importantly "BOOL", "FILEPATH", "PATH" (the directory path), "STRING", etc. The final mandatory entry, "variableComment", sets the comment next to definition of this variable in the file "CMakeCache.txt", and it serves as tool-tip message when **cmake** is used with GUIs in Windows. Finally, the last argument "FORCE" is an optional keyword, and if used it will force overwriting permanently the already existing cache variable with the same name in the file "CMakeCache.txt".
+	In the above general syntax, "CACHE" is a keyword and it has to be always there. The supported "variableType" includes most importantly "BOOL", "FILEPATH", "PATH" (the directory path), "STRING", etc. The final mandatory entry, "variableComment", sets the comment next to definition of this variable in the file "CMakeCache.txt", and it serves as tooltip message when **cmake** is used with GUIs in Windows. Finally, the last argument "FORCE" is an optional keyword, and if used it will force overwriting permanently the already existing cache variable with the same name in the file "CMakeCache.txt".
 
-   For instance, if after the configuration stage, the cache variable ```CMAKE_CXX_COMPILER``` is set in the file "CMakeCache.txt" to the outdated C++ compiler:
+	For instance, if after the configuration stage, the cache variable ```CMAKE_CXX_COMPILER``` is set in the file "CMakeCache.txt" to the outdated C++ compiler:
 
-   ```bash 
-   //CXX compiler
-   CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++
-   ```
+    ```bash 
+    //CXX compiler
+    CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++
+    ```
 
-   one can add the following line to "CMakeLists.txt" and redo the configuration step:
+	one can add the following line to "CMakeLists.txt" and redo the configuration step:
 
-   ```bash
-   set(CMAKE_CXX_COMPILER "/usr/local/bin/c++" CACHE FILEPATH "latest CXX compiler" FORCE)
-   ```
+    ```bash
+    set(CMAKE_CXX_COMPILER "/usr/local/bin/c++" CACHE FILEPATH "latest CXX compiler" FORCE)
+    ```
 
-   One finds now in the file "CMakeCache.txt" after configuration step the following entry for the cache variable ```CMAKE_CXX_COMPILER```:
+	One finds now in the file "CMakeCache.txt" after configuration step the following entry for the cache variable ```CMAKE_CXX_COMPILER```:
 
-   ```bash
-   //latest CXX compiler
-   CMAKE_CXX_COMPILER:FILEPATH=/usr/local/bin/c++
-   ```
-
+    ```bash
+    //latest CXX compiler
+    CMAKE_CXX_COMPILER:FILEPATH=/usr/local/bin/c++
+    ```
 
 
 
@@ -1247,26 +1247,26 @@ There are three conceptually different types of arguments in **cmake**:
 
 1. _bracket arguments_ &mdash; used to pass multi-line strings to commands, preserving all empty characters, new lines, etc. For instance, if we save in the file "bracket.cmake" the following **cmake** script:
 
-   ```cmake	 
-   cmake_minimum_required(VERSION 3.22)
-   
-   message([[
-   some  text
-   
-     some    other text
-   ]])
-   ```
+    ```cmake	 
+    cmake_minimum_required(VERSION 3.22)
 
-   after execution it follows:
+    message([[
+    some  text
 
-   ```bash
-   $ cmake -P bracket.cmake 
-   some  text
-   
-     some    other text
-   ```
+      some    other text
+    ]])
+    ```
 
-   The delimiters ```[[ ... ]]``` can be replaced with any other combination ```[=[ ... ]=]```, ```[==[ ... ]==]```, etc. Within bracket arguments, all symbols are interpreted literally, i.e. all symbols lose their metacharacter meaning. This means that content within bracket arguments cannot be modified dynamically (i.e. it is interpreted as verbatim).
+       after execution it follows:
+
+    ```bash
+    $ cmake -P bracket.cmake 
+    some  text
+
+      some    other text
+    ```
+
+	The delimiters ```[[ ... ]]``` can be replaced with any other combination ```[=[ ... ]=]```, ```[==[ ... ]==]```, etc. Within bracket arguments, all symbols are interpreted literally, i.e. all symbols lose their metacharacter meaning. This means that content within bracket arguments cannot be modified dynamically (i.e. it is interpreted as verbatim).
 
 2. _quoted arguments_ &mdash; delimiters are double quotes ```" ... "```, and within double quotes the standard escape sequences (e.g. ```\n``` for new line) and variable referencing (e.g. ```${CMAKE_VERSION}```) are evaluated. For instance, if we have in the script "quoted.cmake" the following content:
 
