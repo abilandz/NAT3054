@@ -1,6 +1,6 @@
 # make & cmake
 
-**Last update**: 20261206-1
+**Last update**: 20261207-1
 
 <!-- this is a comment -->
 
@@ -1105,7 +1105,7 @@ In **cmake**'s scripting language, variables are set with the internal command *
 set(varName "some content")
 ```
 
-The content of variable is referenced later in a similar way as in a shell, using ```${varName}```. For instance, if the content of **cmake** script "var_1.cmake" is:
+The content of a variable is referenced later in a similar way as in a shell, using ```${varName}```. For instance, if the content of **cmake** script "var_1.cmake" is:
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
@@ -1113,14 +1113,14 @@ set(Var "hi there")
 message(${Var})
 ```
 
-upon execution it follows:
+when executed, it produces:
 
 ```bash
 $ cmake -P var_1.cmake
 hi there
 ```
 
-Double quotes are important because they preserve spaces. Unlike in shell, single quotes have no special meaning in this context, i.e. the definition ```set(Var 'hi there')``` would reference the content of variable ```Var``` as ```'hithere'```. Also, when referencing the content of variables curly braces are mandatory, without them, the printout of ```message($Var)``` would be ```$Var```, even if ```Var``` was set to some value. All variables in **cmake** are stored internally as strings.
+Double quotes are important because they preserve spaces. Unlike in shell, single quotes have no special meaning in this context, i.e. the definition ```set(Var 'hi there')``` would print the content of variable ```Var``` as ```'hithere'```, because ```'hi``` and ```there'``` would be interpreted as two separate arguments, which are then by default concatenated internally. In addition, when referencing the content of variables curly braces are mandatory. Without them, the printout of ```message($Var)``` would be ```$Var```, even if ```Var``` was set to some value. All variables in **cmake** are stored internally as strings.
 
 On evaluation of variable content, **cmake** will recursively perform all variable references. To illustrate that, we store the following code in the script named "var_2.cmake":
 
@@ -1146,7 +1146,7 @@ There are three categories of variables in **cmake**:
 
 1. _normal_ &mdash; the standard default variables, their content is referenced with ```${VarName}```
 
-2. _environment_ &mdash; when **cmake** is started in a particular environment, it automatically extracts and stores internally variables defined in that environment. After that, in that running **cmake** instance, their content is referenced with the syntax ```$ENV{VarName}```. Their content can be changed using **set(ENV{someVar})** command or unset via **unset(ENV{someVar})**, but when that instance of **cmake** terminates, those changes won't be propagated globally into the environment in which **cmake** is running. By analogy with a shell, **cmake**'s environment variables behave like shell environment variables which were not exported. For instance, if we have the following script "var_3.cmake":
+2. _environment_ &mdash; when **cmake** is started in a particular environment, it automatically extracts and stores internally global (i.e. _exported_) variables defined in that environment. After that, in the currently running **cmake** instance, their content can be referenced with the syntax ```$ENV{VarName}```. Their content can be changed using **set(ENV{someVar})** command or unset via **unset(ENV{someVar})**, but when that instance of **cmake** terminates, those changes won't be propagated globally into the environment in which **cmake** is running. By analogy with a shell, **cmake**'s environment variables behave like shell variables which were not exported. For instance, if we have the following script "var_3.cmake":
 
     ```cmake
     cmake_minimum_required(VERSION 3.22)
@@ -1154,28 +1154,48 @@ There are three categories of variables in **cmake**:
     message($ENV{HOSTNAME})
     ```
 
-	we can test its behavior and scope definition on a hostname "napalm" as follows:
+    we can test its behavior and scope definition on a hostname "napalm" as follows:
 
     ```bash
     # shell is printing the content of env. variable HOSTNAME:
     $ echo $HOSTNAME
     napalm
-
+    
     # cmake is printing the content of env. variable HOSTNAME,
     # valid only internally in this instance of cmake:
     $ cmake -P var_3.cmake
     nidoqueen
-
+    
     # shell is printing the content of env. variable HOSTNAME:
     $ echo $HOSTNAME
     napalm
     ```
 
-	Some environment variables have a special meaning to **cmake**, and changing their values will change **cmake**'s behavior during build. A list of all such environment variables can be found in the official **cmake** documentation under [cmake-env-variables(7)](https://cmake.org/cmake/help/latest/manual/cmake-env-variables.7.html). For instance, the content of environment variable ```CXX``` determines the executable which will be used to compile C++ source code. The ```CXX``` variable is used by **cmake** only in the first configuration to determine C++ compiler &mdash; after that, the value of `CXX` is stored in the cache as another variable ```CMAKE_CXX_COMPILER```.  Similar variables exist for other languages which **cmake** supports, e.g. ```FC``` is used for Fortran compiler found in configuration stage, whose value is stored in cache as ```CMAKE_Fortran_COMPILER```, etc.
+    On the other hand, if a script:
 
-	Once **cmake**'s environment variables are stored during the configuration stage in the cache variables (like ```CMAKE_CXX_COMPILER``` or ```CMAKE_Fortran_COMPILER```), their content is persistent afterward during build (i.e. changing manually the content of ```CXX``` will have no effect during build, because the information about C++ compiler is retrieved later only from ```CMAKE_CXX_COMPILER```). 
+    ```cmake
+    cmake_minimum_required(VERSION 3.22)
+    message($ENV{HOSTNAME})
+    ```
 
-3. _cache_ &mdash; these variables are permanently stored within a build tree of particular project, in a file named "CMakeCache.txt". Therefore, they have relevance only during the build of the project, when the build tree is automatically generated by **cmake**. In particular, cache variables cannot be used in standalone **cmake** scripts, like normal and environment variables. In essence, cache variables hold permanently information gathered during the project configuration stage (e.g. path to compilers, linkers, etc.), which is referenced from them in the subsequent stages in the build of the project. Their content is referenced either with the standard syntax ```${variableName}```, or equivalently with a more specific syntax ```$CACHE{variableName}```. However, to set them, a special syntax has to be used:
+    prints nothing, that indicates that in the environment in which it was executed, the ```HOSTNAME``` exists only as a shell variable, but it was never exported. The list of exported environment variables can be retrieved by executing **export -p**:
+
+    ```bash
+    $ export -p
+    declare -x COLORTERM="truecolor"
+    declare -x DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/1001/bus"
+    declare -x DESKTOP_SESSION="ubuntu"
+    declare -x DISPLAY=":0"
+    declare -x GDMSESSION="ubuntu"
+    
+    ... many more lines ...
+    ```
+
+    Some environment variables have a special meaning to **cmake**, and changing their values will change **cmake**'s behavior during build. A list of all such environment variables can be found in the official **cmake** documentation under [cmake-env-variables(7)](https://cmake.org/cmake/help/latest/manual/cmake-env-variables.7.html). For instance, the content of environment variable ```CXX``` determines the executable which will be used to compile C++ source code. The ```CXX``` variable is used by **cmake** only in the first configuration to determine C++ compiler &mdash; after that, the value of `CXX` is stored in the cache as another variable ```CMAKE_CXX_COMPILER```.  Similar variables exist for other languages which **cmake** supports, e.g. ```FC``` is used for Fortran compiler found in configuration stage, whose value is stored in cache as ```CMAKE_Fortran_COMPILER```, etc.
+
+    Once **cmake**'s environment variables are stored during the configuration stage in the cache variables (like ```CMAKE_CXX_COMPILER``` or ```CMAKE_Fortran_COMPILER```), their content is persistent afterward during build (i.e. changing manually the content of ```CXX``` will have no effect during build, because the information about C++ compiler is retrieved later only from ```CMAKE_CXX_COMPILER```). 
+
+3. _cache_ &mdash; these variables are permanently stored within a build tree of particular project, in a file named "CMakeCache.txt". Therefore, they have relevance only during the build of the project, when the build tree is automatically generated by **cmake**. In particular, cache variables are not meant to be used in standalone **cmake** scripts, like normal and environment variables. In essence, cache variables hold permanently information gathered during the project configuration stage (e.g. path to compilers, linkers, etc.), which is referenced from them in the subsequent stages in the build of the project. Their content is referenced either with the standard syntax ```${variableName}```, or equivalently with a more specific syntax ```$CACHE{variableName}```. However, to set them, a special syntax has to be used:
 
     ```cmake
     set(variableName variableValue CACHE variableType variableComment [FORCE])
@@ -1207,16 +1227,22 @@ There are three categories of variables in **cmake**:
 
 
 
+In the next section, we introduce how arguments can be programatically processed with **cmake**'s internal scripting language.
+
+
+
 
 ##### Command and script arguments
 
-Arguments are passed to the **cmake** script similarly to a shell script, using the following syntax:
+Arguments are passed to the **cmake** script similarly to a shell script, using the following general syntax:
 
 ```bash
-cmake arg1 arg2 ... argN
+cmake -P script.cmake -- arg1 arg2 ... argN
 ```
 
-All arguments are stored in **cmake**'s internal variables ```CMAKE_ARGV1```, ```CMAKE_ARGV2```, ..., ```CMAKE_ARGVN```.  There is also a special variable ```CMAKE_ARGVC```, which counts the total number of arguments. If the content of **cmake** script "arg_1.cmake" is:
+In the above command input, the ```--``` is not mandatory, but it is nevertheless recommended because **cmake** will interpret it internally, like most Linux commands, as the "end of internal options when parsing arguments", and whatever follows after ```--``` will be interpreted as literal arguments.    
+
+All arguments are stored in **cmake**'s internal variables ```CMAKE_ARGV1```, ```CMAKE_ARGV2```, ..., ```CMAKE_ARGVN```.  There is also a special variable ```CMAKE_ARGC```, which counts the total number of arguments. If the content of **cmake** script "arg_1.cmake" is:
 
 ```cmake  
 cmake_minimum_required(VERSION 3.22)
@@ -1230,7 +1256,7 @@ message(${CMAKE_ARGV5})
 message("Total number of arguments: " ${CMAKE_ARGC})
 ```
 
-Upon execution, it follows:
+upon execution, it follows:
 
 ```bash
 $ cmake -P arg_1.cmake -- "abc" "44"
@@ -1245,7 +1271,7 @@ Total number of arguments: 6
 
 There are three conceptually different types of arguments in **cmake**:
 
-1. _bracket arguments_ &mdash; used to pass multi-line strings to commands, preserving all empty characters, new lines, etc. For instance, if we save in the file "bracket.cmake" the following **cmake** script:
+1. _bracket arguments_ &mdash; used to pass multi-line strings to commands, preserving all whitespaces, newlines, etc. For instance, if we save in the file "bracket.cmake" the following **cmake** script:
 
     ```cmake	 
     cmake_minimum_required(VERSION 3.22)
@@ -1257,7 +1283,7 @@ There are three conceptually different types of arguments in **cmake**:
     ]])
     ```
 
-       after execution it follows:
+    after execution it follows:
 
     ```bash
     $ cmake -P bracket.cmake 
@@ -1266,23 +1292,23 @@ There are three conceptually different types of arguments in **cmake**:
       some    other text
     ```
 
-	The delimiters ```[[ ... ]]``` can be replaced with any other combination ```[=[ ... ]=]```, ```[==[ ... ]==]```, etc. Within bracket arguments, all symbols are interpreted literally, i.e. all symbols lose their metacharacter meaning. This means that content within bracket arguments cannot be modified dynamically (i.e. it is interpreted as verbatim).
+	The delimiters ```[[ ... ]]``` can be replaced with any other combination ```[=[ ... ]=]```, ```[==[ ... ]==]```, etc. This becomes important if one wants to nest ```[[``` or ```]]``` within ```[[ ... ]]``` which leads to ambiguity and can be resolved for instance by using the form ```[=[ ... ]=]``` instead of ```[[ ... ]]``` in that particular case. Within bracket arguments, all symbols are interpreted literally, i.e. all symbols lose their metacharacter meaning, if any. This means that content within a bracket arguments cannot be modified dynamically (i.e. it is interpreted as verbatim).
 
 2. _quoted arguments_ &mdash; delimiters are double quotes ```" ... "```, and within double quotes the standard escape sequences (e.g. ```\n``` for new line) and variable referencing (e.g. ```${CMAKE_VERSION}```) are evaluated. For instance, if we have in the script "quoted.cmake" the following content:
 
-   ```cmake
-   cmake_minimum_required(VERSION 3.22)
-   message("Current cmake version is:\n${CMAKE_VERSION}")
-   ```
-   
-   after execution it follows:
-   
-   ```bash
-   $ cmake -P quoted.cmake 
-   Current cmake version is:
-   3.22.1
-   ```
-   
+    ```cmake
+    cmake_minimum_required(VERSION 3.22)
+    message("Current cmake version is:\n${CMAKE_VERSION}")
+    ```
+
+    after execution it follows:
+
+    ```bash
+    $ cmake -P quoted.cmake 
+    Current cmake version is:
+    3.22.1
+    ```
+
 3. _unquoted arguments_ &mdash; when using unquoted arguments, one has to pay special attention to the metacharacter semicolon ```;``` which **cmake** uses to make lists. Each non-empty element within semicolons is given to the command invocation as a separate argument. For more details on how to define a list, see the **set()** command, and for information on working with lists, refer to the **list()** command.
 
 
@@ -1298,7 +1324,7 @@ The only available conditional block in **cmake** is given with the following sc
 ```cmake
 if(someCondition)
   ... some commands ...
-elseif(someOherCondition) # can be repeated
+elseif(someOtherCondition) # can be repeated
   ... some other commands ...
 else()
   ... yet another commands ...
@@ -1307,7 +1333,7 @@ endif()
 
 The meaning of above conditional block is similar to other languages and it is self-explanatory.
 
-As a part of the condition to be tested, the following standard _logical_ operators are supported: ```NOT```, ```AND```, ```OR```. The strings that act as standard booleans are ```TRUE``` and ```FALSE```. The conditions can be grouped with round braces ```( ... )```. If we have the following content in the script "if.cmake":
+As a part of the condition to be tested, the following standard _logical_ operators are supported: ```NOT```, ```AND```, ```OR```. The strings that act as standard booleans are ```TRUE``` and ```FALSE```. The conditions can be grouped with round braces ```( ... )```. If we have the following content in the script named "if.cmake":
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
@@ -1388,46 +1414,34 @@ The **cmake** scripting language offers several operators for comparison, which 
 
 * _number comparison_ &mdash; ```EQUAL```, ```LESS```, ```LESS_EQUAL```, ```GREATER```, and ```GREATER_EQUAL```. These operators can be used to compare integers and real numbers. The two operands are parsed and interpreted as a type _double_ in the C programming language, which means that also the scientific notation can be used:
 
-  ```cmake
-  if(0.01 EQUAL 1.e-2)
-    message("yes")
-  endif()
-  # prints "yes"
-  ```
+    ```cmake
+    if(0.01 EQUAL 1.e-2)
+      message("yes")
+    endif()
+    # prints "yes"
+    ```
 
-* _version comparison_ &mdash; ```VERSION_EQUAL```, ```VERSION_LESS```, ```VERSION_LESS_EQUAL```, ```VERSION_GREATER```, and ```VERSION_GREATER_EQUAL```. The version identifier has to follow the standard syntax convention "major.minor.patch.tweak". If the "tweak" number is missing, that is interpreted in comparison as "major.minor.patch.0", if "patch" and "tweak" numbers are missing, that is interpreted in comparison as "major.minor.0.0", etc. For instance, the code snippet:
+* _version comparison_ &mdash; ```VERSION_EQUAL```, ```VERSION_LESS```, ```VERSION_LESS_EQUAL```, ```VERSION_GREATER```, and ```VERSION_GREATER_EQUAL```. The version identifier has to follow the standard syntax convention "major.minor.patch.tweak". If the "tweak" number is missing, that is interpreted in comparison as "major.minor.patch.0", if "patch" and "tweak" numbers are missing, that is interpreted in comparison as "major.minor.0.0", etc. For instance:
 
-  ```cmake
-  if (2.3.4 VERSION_LESS_EQUAL 2.3)
-  ```
-
-  will evaluate to false, the code snippet:
-
-  ```cmake
-  if (2.2.4 VERSION_LESS_EQUAL 2.3)
-  ```
-
-  will evaluate to true, while the code snippet:
-
-  ```cmake
-  if (2.3.0 EQUAL 2.3)
-  ```
-
-  will evaluate to true.
+    ```cmake
+    if (2.3.4 VERSION_LESS_EQUAL 2.3) # FALSE
+    if (2.2.4 VERSION_LESS_EQUAL 2.3) # TRUE
+    if (2.3.0 VERSION_EQUAL 2.3) # TRUE
+    ```
 
 * _string comparison_ &mdash; ```STREQUAL```. The operator is case sensitive. The code snippet
 
-  ```cmake  
-  if ("AA" STREQUAL "AA")
-  ```
+    ```cmake  
+    if ("AA" STREQUAL "AA")
+    ```
 
-  will evaluate to true, while the code snippet
+	will evaluate to true, while the code snippet
 
-  ```cmake
-  if ("AA" STREQUAL "Aa")
-  ```
+	```cmake
+	if ("AA" STREQUAL "Aa")
+	```
 
-  will evaluate to false.
+	will evaluate to false.
 
 * _regex comparison_ &mdash; **cmake** supports a set of regex metacharacters, but there are some differences with respect to the standard BRE ("Basic Regular Expression") and ERE ("Extended Regular Expression"), therefore regex has to be used in **cmake** with some care. More details can be found in the official documentation under the section "Regex specification", available at this [link](https://cmake.org/cmake/help/latest/command/string.html#regex-matchall).
 
@@ -1436,37 +1450,37 @@ Finally, the **cmake** scripting language offers several operators to inspect th
 
 * ```EXISTS``` &mdash; checks if a file or directory exists:
 
-  ```cmake
-  set(File "/home/abilandz/git/lectures/NAT3054/Lecture_3/make.md")
-  if(EXISTS ${File})
-    message("File ${File} exists")
-  endif()
-  ```
+    ```cmake
+    set(File "/home/abilandz/git/lectures/NAT3054/Lecture_3/make.md")
+    if(EXISTS ${File})
+      message("File ${File} exists")
+    endif()
+    ```
 
 * ```IS_NEWER_THAN``` &mdash; checks which file is newer:
 
-  ```cmake
-  set(File_1 "/home/abilandz/git/lectures/NAT3054/Lecture_3/make.md")
-  set(File_2 "/home/abilandz/git/lectures/NAT3054/Lecture_2/git.md")
-  if(${File_1} IS_NEWER_THAN ${File_2})
-    message("${File_1} is newer than ${File_2}")
-  else()
-    message("${File_2} is newer than ${File_1}")
-  endif()
-  ```
+    ```cmake
+    set(File_1 "/home/abilandz/git/lectures/NAT3054/Lecture_3/make.md")
+    set(File_2 "/home/abilandz/git/lectures/NAT3054/Lecture_2/git.md")
+    if(${File_1} IS_NEWER_THAN ${File_2})
+      message("${File_1} is newer than ${File_2}")
+    else()
+      message("${File_2} is newer than ${File_1}")
+    endif()
+    ```
 
-  Warning: the operator ```IS_NEWER_THAN``` evaluates to ```TRUE``` even if one or both files in a comparison do not exist.
+	Warning: the operator ```IS_NEWER_THAN``` evaluates to ```TRUE``` even if one or both files in a comparison do not exist.
 
 * ```IS_DIRECTORY``` &mdash; checks if a specified path points to an existing directory:
 
-  ```cmake
-  set(Path "/home/abilandz/git/lectures/NAT3054/Lecture_3")
-  if(IS_DIRECTORY ${Path})
-    message("${Path} is a directory")
-  endif()
-  ```
+    ```cmake
+    set(Path "/home/abilandz/git/lectures/NAT3054/Lecture_3")
+    if(IS_DIRECTORY ${Path})
+      message("${Path} is a directory")
+    endif()
+    ```
 
-In a similar manner, one can use other operators in this category, e.g. ```IS_SYMLINK```, ```IS_ABSOLUTE```, etc.
+	In a similar manner, one can use other operators in this category, e.g. ```IS_SYMLINK```, ```IS_ABSOLUTE```, etc.
 
 
 
@@ -1474,7 +1488,7 @@ In a similar manner, one can use other operators in this category, e.g. ```IS_SY
 
 The **cmake** scripting language supports two types of loops: **while** and **foreach** loops. Their syntax and usage are illustrated with a few concrete examples. 
 
-In general, one uses **while** loop as follows:
+In general, one uses the **while** loop as follows:
 
 ```cmake
 while(condition)
@@ -1485,11 +1499,11 @@ while(condition)
 endwhile()  
 ```
 
-Within the body of a **while()** loop, one can use the commands **break()** and **continue()** with their standard meanings. This loop is typically used when the _condition_ evaluates to a simple boolean expression directly.
+Within the body of a **while()** loop, one can use the commands **break()** and **continue()** with their standard meanings. This loop is typically used when the _condition_ is a simple Boolean expression.
 
 It is possible to use a **while()** loop to work with the explicit counters, but the syntax is somewhat cumbersome. If the following script is saved in the file "while.cmake":
 
-````cmake
+```cmake
 cmake_minimum_required(VERSION 3.22)
 
 set(Counter 0)
@@ -1503,7 +1517,7 @@ while(${Counter} LESS_EQUAL ${Max})
  math(EXPR Counter ${Counter}+1)
 
 endwhile()
-````
+```
 
 upon execution it follows:
 
@@ -1547,9 +1561,9 @@ foreach(loopIndex RANGE maxValue)
 endforeach()
 ```
 
-Within the body of a **foreach()** loop, one can use the commands **break()** and **continue()** with their standard meanings. 
+Within the body of **foreach()** loop, one can use the commands **break()** and **continue()** with their standard meanings. 
 
-For instance, the following **cmake** script implemented in a file "for.cmake":
+For instance, the following **cmake** script implemented in a file named "for.cmake":
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
@@ -1571,7 +1585,7 @@ Index: 3
 Index: 4
 ```
 
-The loop variable (e.g. named "Index" in the above example) has a local scope to **foreach()**, and it is automatically initialized to 0.  
+The loop variable (named "Index" in the above example) has a local scope to **foreach()**, and it is automatically initialized to 0.  
 
 A slightly more general version of **foreach()** loop is given by the following general syntax:
 
@@ -1584,7 +1598,7 @@ foreach(loopIndex RANGE minValue maxValue step)
 endforeach()
 ```
 
-In the above code, the last argument "step" is optional. For instance, the script:
+In the above code, the last argument "step" is optional (If omitted it defaults to 1). For instance, the script:
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
@@ -1599,7 +1613,7 @@ endforeach()
 
 will print
 
-```bash
+```
 Index: 0
 Index: 2
 Index: 4
@@ -1626,7 +1640,7 @@ endforeach()
 
 will print:
 
-```bash
+```
 Var: a
 Var: b
 Var: ab
@@ -1648,7 +1662,7 @@ message("Var after loop:  ${Var}")
 
 will print:
 
-```bash
+```
 Var before loop: 44
 Var in the loop: a
 Var in the loop: b
@@ -1658,227 +1672,229 @@ Var after loop:  44
 
 
 
+
 ##### Functions
 
 The **cmake** scripting language supports functions. The commonly used design and syntax are:
 
-````cmake
+```cmake
 function(functionName)
   ... function body ...
 endfunction()
-````
+```
 
 An executive summary of the main design decisions: 
 
-* _scope_ &mdash; all variables defined in the function body are local to that function. The following scripts
+* _scope_ &mdash; All variables defined in the function body are local to that function. The following script
 
-  ```cmake
-  cmake_minimum_required(VERSION 3.22)
-  
-  function(fun)
+    ```cmake
+    cmake_minimum_required(VERSION 3.22)
+
+    function(fun)
+      set(Var "123")
+      message("in function: Var = ${Var}")
+    endfunction()
+
+    fun()
+    message("outside of function: Var = ${Var}")
+    ```
+
+    after execution produces:
+
+    ```
+    in function: Var = 123
+    outside of function: Var =
+    ```
+
+* _environment_ &mdash; A function inherits variables set already in the global environment, can change their content locally, but those changes are not propagated into the global environment. That is illustrated with the following script:
+
+    ```cmake 
+    cmake_minimum_required(VERSION 3.22)
+
     set(Var "123")
-    message("in function: Var = ${Var}")
-  endfunction()
-  
-  fun()
-  message("outside of function: Var = ${Var}")
-  ```
+    message("before function: Var = ${Var}")
 
-  after execution produces:
+    function(fun)
+      message("in function (before redefinition): Var = ${Var}")
+      set(Var "abc")
+      message("in function (after redefinition): Var = ${Var}")
+    endfunction()
 
-  ```bash
-  in function: Var = 123
-  outside of function: Var =
-  ```
+    fun()
+    message("after function: Var = ${Var}")
+    ```
 
-* _environment_ &mdash; function inherits variables set already in the global environment, can change their content locally, but those changes are not propagated into the global environment. That is illustrated with the following script:
+	which executes as follows:
 
-  ```cmake 
-  cmake_minimum_required(VERSION 3.22)
-  
-  set(Var "123")
-  message("before function: Var = ${Var}")
-  
-  function(fun)
-    message("in function (before redefinition): Var = ${Var}")
-    set(Var "abc")
-    message("in function (after redefinition): Var = ${Var}")
-  endfunction()
-  
-  fun()
-  message("after function: Var = ${Var}")
-  ```
+    ```
+    before function: Var = 123
+    in function (before redefinition): Var = 123
+    in function (after redefinition): Var = abc
+    after function: Var = 123
+    ```
 
-  which executes as follows:
+	With respect to the environment, **function()** in the **cmake**'s own scripting language behaves similarly to a subshell ```( ... )``` in the shell. 
 
-  ```bash
-  before function: Var = 123
-  in function (before redefinition): Var = 123
-  in function (after redefinition): Var = abc
-  after function: Var = 123
-  ```
+	It is possible to change the global environment by executing a call to the function &mdash; for that purpose, one can use an alternative implementation in the **cmake** scripting language named **macro()**, but its use is not recommended, because one can realize which variables in the global environment will be potentially changed only by inspecting the source code of **macro()**.
 
-  With respect to the environment, **function()** in **cmake** scripting language behaves similarly as a subshell ```( ... )``` in Bash. 
+* _arguments_ &mdash; In the function call **fun(_argument-1 argument-2 ... argument-N_)**, the arguments _argument-1 argument-2 ... argument-N_ can be referenced programmatically in the function body with the following built-in variables, which resembles the classical C-style definition and usage:
 
-  It is possible to change the global environment by executing a call to the function &mdash; for that sake, one can use an alternative implementation in the **cmake** scripting language named **macro()**, but its usage is not recommended, because one can realize which variables in the global environment will be potentially changed, only by inspecting the source code of **macro()**.
+    * ```ARGC``` : the total number of arguments ("argument count");
+    * ```ARGV``` : list of all arguments;
+    * ```ARGV0```, ```ARGV1```, ...  : value of the 1st argument passed to the function, value of the 2nd argument passed to the function, etc.
+     
+	Their usage is illustrated with the following function implementation:
 
-* _arguments_ &mdash; arguments _argument-1 argument-2 ... argument-N_ passed in a function call **fun(_argument-1 argument-2 ... argument-N_)** can be referenced programmatically in the function body with the following built-in variables, which resembles the classical C-style definition and usage:
+	```cmake
+	cmake_minimum_required(VERSION 3.22)
 
-  * ```ARGC``` : the total number of arguments ("argument count");
-  * ```ARGV``` : list of all arguments;
-  * ```ARGV0```, ```ARGV1```, ...  : value of the 1st argument passed to the function, value of the 2nd argument passed to the function, etc;
+	# function implementation:
+	function(fun)
+	  message("number of arguments: ${ARGC}")
+	  message("list of arguments:   ${ARGV}")
 
-  Their usage is illustrated with the following function implementation:
+	  message("argument 1: ${ARGV0}")
+	  message("argument 2: ${ARGV1}")
+	  message("argument 3: ${ARGV2}")
 
-  ```cmake
-  cmake_minimum_required(VERSION 3.22)
-  
-  # function implementation:
-  function(fun)
-    message("number of arguments: ${ARGC}")
-    message("list of arguments:   ${ARGV}")
-  
-    message("argument 1: ${ARGV0}")
-    message("argument 2: ${ARGV1}")
-    message("argument 3: ${ARGV2}")
-  
-    # special treatment for the last argument:
-    set(LA -1)
-    math(EXPR LA "${ARGC}-1")
-    message("last argument: ${ARGV${LA}}")
-  
-  endfunction()
-  
-  # call the function:
-  fun("a" "b c" 44)
-  ```
+	  # special treatment for the last argument:
+	  set(LA -1)
+	  math(EXPR LA "${ARGC}-1")
+	  message("last argument: ${ARGV${LA}}")
 
-  The call to the function gives the following output:
+	endfunction()
 
-  ```cmake
-  number of arguments: 3
-  list of arguments:   a;b c;44
-  argument 1: a
-  argument 2: b c
-  argument 3: 44
-  last argument: 44
-  ```
+	# call the function:
+	fun("a" "b c" 44)
+	```
 
-  There is no special built-in variable to retrieve the last argument directly, but as the above example illustrates, this can be achieved easily. 
+	The call to the function gives the following output:
 
-  Alternatively, one can define the formal arguments explicitly in the function definition and retrieve them in the function body by their name:
+    ```
+    number of arguments: 3
+    list of arguments:   a;b c;44
+    argument 1: a
+    argument 2: b c
+    argument 3: 44
+    last argument: 44
+    ```
 
-  ```cmake
-  function(functionName someArg)
-    message("someArg: ${someArg}")
-  endfunction()
-  ```
+	There is no special built-in variable to retrieve the last argument directly, but as the above example illustrates, this can be achieved easily. 
 
-  but this is less flexible and powerful than working with the built-in variables for arguments.
+	Alternatively, one can define the formal arguments explicitly in the function definition and retrieve them in the function body by their name:
+
+	```cmake
+	function(functionName someArg)
+	  message("someArg: ${someArg}")
+	endfunction()
+	```
+
+	but this is less flexible and powerful than working with the built-in variables for arguments.
 
 * _return_ &mdash; one can terminate a function call with **return()**, for instance:
 
-  ```cmake
-  cmake_minimum_required(VERSION 3.22)
-  
-  function(fun)
-    if(NOT ${ARGC} EQUAL 2)
-      message("exactly two arguments expected")
-      return()
-    endif()
-    message("okay, let's do something...")
-  endfunction()
-  
-  fun("a" "b" "c") # prints: "exactly two arguments expected"
-  fun("a" "b") # prints: "okay, let's do something..."
-  ```
+	```cmake
+	cmake_minimum_required(VERSION 3.22)
+	
+	function(fun)
+	  if(NOT ${ARGC} EQUAL 2)
+	    message("exactly two arguments expected")
+	    return()
+	  endif()
+	  message("okay, let's do something...")
+	endfunction()
+	
+	fun("a" "b" "c") # prints: "exactly two arguments expected"
+	fun("a" "b") # prints: "okay, let's do something..."
+	```
 
-* _debugging_ &mdash; mostly for debugging purposes, one case use a few more built-in variables within functions, which are set each time a function is called, and can be used only in the function body:
+* _debugging_ &mdash; mostly for debugging purposes, one can use a few more built-in variables within functions, which are set each time a function is called, and can be used only in the function body:
 
-  * ```CMAKE_CURRENT_FUNCTION``` &mdash; the name of the function;
-  * ```CMAKE_CURRENT_FUNCTION_LIST_DIR``` &mdash; path to the directory holding the file in which the function is implemented;
-  * ```CMAKE_CURRENT_FUNCTION_LIST_FILE``` &mdash; path to the file in which the function is implemented;
-  * ```CMAKE_CURRENT_FUNCTION_LIST_LINE``` &mdash; in the file in which the function is implemented, this variable holds the line number at which the implementation of the function begins.
+	* ```CMAKE_CURRENT_FUNCTION``` &mdash; the name of the function;
+	* ```CMAKE_CURRENT_FUNCTION_LIST_DIR``` &mdash; path to the directory holding the file in which the function is implemented;
+	* ```CMAKE_CURRENT_FUNCTION_LIST_FILE``` &mdash; path to the file in which the function is implemented;
+	* ```CMAKE_CURRENT_FUNCTION_LIST_LINE``` &mdash; in the file in which the function is implemented, this variable holds the line number at which the implementation of the function begins.
 
-  There usage is illustrated with the following example, which is saved in the file "/home/abilandz/NAT3054/cmake/functions/debugging.cmake":
+	Their usage is illustrated with the following example, which is saved in the file "/home/abilandz/NAT3054/cmake/functions/debugging.cmake":
 
-  ```cmake
-  cmake_minimum_required(VERSION 3.22)
-  
-  function(fun_1)
-    message("hello from function ${CMAKE_CURRENT_FUNCTION}")
-    message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
-    message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_FILE}")
-    message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_LINE}")
-  endfunction()
-  
-  function(fun_2)
-    message("hello from function ${CMAKE_CURRENT_FUNCTION}")
-    message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
-    message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_FILE}")
-    message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_LINE}")
-  endfunction()
-  
-  fun_1()
-  fun_2()
-  ```
+	```cmake
+	cmake_minimum_required(VERSION 3.22)
+	
+	function(fun_1)
+	  message("hello from function ${CMAKE_CURRENT_FUNCTION}")
+	  message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
+	  message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_FILE}")
+	  message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_LINE}")
+	endfunction()
+	
+	function(fun_2)
+	  message("hello from function ${CMAKE_CURRENT_FUNCTION}")
+	  message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
+	  message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_FILE}")
+	  message("hello from function ${CMAKE_CURRENT_FUNCTION_LIST_LINE}")
+	endfunction()
+	
+	fun_1()
+	fun_2()
+	```
 
-  After executing this script, we obtain:
+	After executing this script, we obtain:
 
-  ```bash
-  $ cmake -P debugging.cmake
-  hello from function fun_1
-  hello from function /home/abilandz/NAT3054/cmake/functions
-  hello from function /home/abilandz/NAT3054/cmake/functions/debugging.cmake
-  hello from function 3
-  hello from function fun_2
-  hello from function /home/abilandz/NAT3054/cmake/functions
-  hello from function /home/abilandz/NAT3054/cmake/functions/debugging.cmake
-  hello from function 10
-  ```
+	```
+	$ cmake -P debugging.cmake
+	hello from function fun_1
+	hello from function /home/abilandz/NAT3054/cmake/functions
+	hello from function /home/abilandz/NAT3054/cmake/functions/debugging.cmake
+	hello from function 3
+	hello from function fun_2
+	hello from function /home/abilandz/NAT3054/cmake/functions
+	hello from function /home/abilandz/NAT3054/cmake/functions/debugging.cmake
+	hello from function 10
+	```
 
-* _cmake function libraries_ &mdash; it is possible to group **cmake** function implementations across different files and use only the ones that are needed. For instance, one defines the project with the following directory structure:
+* _cmake function libraries_ &mdash; it is possible to group **cmake** function implementations across different files and use only the ones that are needed. For instance, one defines the project with the following structure:
 
-  ```bash
-  ├── someProject
-  │   ├── cmakeFunctions
-  │       ├── io.cmake
-  │       ├── math.cmake
-  │       ├── ...
-  ```
+	```bash
+	someProject/
+	├── CMakeLists.txt
+	└── cmakeFunctions/
+	    ├── io.cmake
+	    ├── math.cmake
+	    ├── ...
+	```
 
-  The content of "io.cmake" could be:
+	The content of "io.cmake" could be:
 
-  ```cmake
-  function(Green)
-    string(ASCII 27 Esc)
-    message("${Esc}[32m${ARGV0}${Esc}[m")
-  endfunction()
-  
-  function(Red)
-    string(ASCII 27 Esc)
-    message("${Esc}[31m${ARGV0}${Esc}[m")
-  endfunction()
-  ```
+	```cmake
+	function(Green)
+	  string(ASCII 27 Esc)
+	  message("${Esc}[32m${ARGV0}${Esc}[m")
+	endfunction()
 
-  In the main configuration file "CMakeLists.txt" or in some **cmake** script one first loads the function definitions with **include(...)**, and then simply use the functions, for instance:
+	function(Red)
+	  string(ASCII 27 Esc)
+	  message("${Esc}[31m${ARGV0}${Esc}[m")
+	endfunction()
+	```
 
-  ```cmake
-  cmake_minimum_required(VERSION 3.22)
-  
-  # Load personal cmake functions:
-  include(./cmakeFunctions/io.cmake)
-  
-  # Call some personal cmake functions:
-  Red("Error: some error message") 
-  Green("Everything is OK!")
-  ```
+	In the main configuration file "CMakeLists.txt" or in some **cmake** script one first loads the function definitions with **include(...)**, and then simply use the functions, for instance:
 
-  If the above script is executed, we obtain the coloured printout:
+	```cmake
+	cmake_minimum_required(VERSION 3.22)
+	
+	# Load personal cmake functions:
+	include(./cmakeFunctions/io.cmake)
+	
+	# Call some personal cmake functions:
+	Red("Error: some error message") 
+	Green("Everything is OK!")
+	```
 
-  <img src="Figures/coloredPrintout.png" alt="drawing" width="250"/>  
+	If the above script is executed, we obtain the coloured printout:
 
-In the examples above, we have used some predefined **cmake** commands, without introducing them in detail. In the next section, the overview of the most frequently used commands in that category is provided. 
+	<img src="Figures/coloredPrintout.png" alt="drawing" width="250"/>  
+	
+	In the examples above, we have used some predefined **cmake** commands, without introducing them in detail. In the next section, the overview of the most frequently used commands in that category is provided. 
 
 
 
