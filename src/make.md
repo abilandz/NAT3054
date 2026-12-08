@@ -1,6 +1,6 @@
 # make & cmake
 
-**Last update**: 20261207-1
+**Last update**: 20261208-1
 
 <!-- this is a comment -->
 
@@ -1742,7 +1742,7 @@ An executive summary of the main design decisions:
     * ```ARGC``` : the total number of arguments ("argument count");
     * ```ARGV``` : list of all arguments;
     * ```ARGV0```, ```ARGV1```, ...  : value of the 1st argument passed to the function, value of the 2nd argument passed to the function, etc.
-     
+    
 	Their usage is illustrated with the following function implementation:
 
 	```cmake
@@ -1870,7 +1870,7 @@ An executive summary of the main design decisions:
 	  string(ASCII 27 Esc)
 	  message("${Esc}[32m${ARGV0}${Esc}[m")
 	endfunction()
-
+	
 	function(Red)
 	  string(ASCII 27 Esc)
 	  message("${Esc}[31m${ARGV0}${Esc}[m")
@@ -1902,309 +1902,357 @@ An executive summary of the main design decisions:
 
 ##### Predefined scripting commands in cmake
 
-In this section, the most frequently used predefined scripting commands in **cmake** are covered in more detail. These commands are always available, and their full list can be found in the official documentation at the following [link](https://cmake.org/cmake/help/latest/manual/cmake-commands.7.html#id3).
+In this section, the most frequently used predefined scripting commands in **cmake** are covered in more detail. These commands are always available, and their full list can be found in the official documentation at the following [link](https://cmake.org/cmake/help/latest/manual/cmake-commands.7.html#scripting-commands).
 
-* **message()** &mdash; Besides default printout of the text message to the _stdout_ stream, this command offers a lot of other functionalities, through the usage of one of supported keywords as its first argument. For instance:
+* **message()** &mdash; Besides default printout of the text message, this command offers a lot of other functionalities, through the usage of one of supported keywords as its first argument. 
 
-  ```cmake
-  message(FATAL_ERROR "terminating execution due to fatal error")
-  ```
+	For instance:
 
-  If the keyword ```FATAL_ERROR``` is used, **cmake** will abort processing and skip generation stage, and it will return a non-zero exit code.
+    ```cmake
+    message(FATAL_ERROR "terminating execution due to fatal error")
+    ```
 
-  On the other hand:
+	If the keyword ```FATAL_ERROR``` is used, **cmake** will abort further processing immediately, and it will return a non-zero exit code.
 
-  ```cmake
-  message(SEND_ERROR "error encountered, generation stage will be skipped")
-  ```
+	As another example we consider:
 
-  If the keyword ```SEND_ERROR``` is used, **cmake** will continue processing, but it will skip the generation stage.
+	```cmake
+	message(SEND_ERROR "error encountered, generation stage will be skipped")
+	```
 
-  If the keyword is not specified as a first argument, it defaults to ```NOTICE```:
+	If the keyword ```SEND_ERROR``` is used, **cmake** will continue processing, but it will skip the generation stage, and it will return non-zero exit code at the end.
 
-  ```cmake
-  message(NOTICE "some message written to stderr stream")
-  message("some message written to stderr stream") # same as above
-  ```
+	If the keyword is not specified as a first argument, it defaults to ```NOTICE```:
 
-  It is important to remember that **message()** writes by default to _stderr_ stream. For instance, if the script is saved in the file "message.cmake":
+    ```cmake
+    message(NOTICE "some message written to stderr stream")
+    message("some message written to stderr stream") # same as above
+    ```
 
-  ```cmake
-  cmake_minimum_required(VERSION 3.22)
-  message("some message")
-  ```
+	It is important to remember that **message()** writes by default to _stderr_ stream. If the below script is saved in the file named "message.cmake":
 
-  it follows:
+	```cmake
+	cmake_minimum_required(VERSION 3.22)
+	message("some message")
+	```
 
-  ```bash
-  $ cmake -P message.cmake 1>stdout.log 2>stderr.log
-  $ cat stdout.log
-  $ cat stderr.log
-  some message
-  ```
+	it follows:
 
-  Other supported keywords by the **message()** command can be found in the official documentation at this [link](https://cmake.org/cmake/help/latest/command/message.html).
+	```bash
+	$ cmake -P message.cmake 1>stdout.log 2>stderr.log
+	$ cat stdout.log
+	$ cat stderr.log
+	some message
+	```
 
-* **include()** &mdash; This command loads and in-lines the **cmake** code from a separate file. The relative paths will be resolved by default from the current working directory. Its usage is illustrated with a few code snippets:
+	This default behaviour can be changed by using the keyword ```STATUS```, when the message is printed on _stdout_ stream (and prefixed with the pattern "-- " to blend better with the **cmake**'s own progress-report style):
+	
+	```cmake
+	message("some message") 
+	# prints "some message" to stderr
+	
+	message(STATUS "some message") 
+	# prints "-- some message" to stdout
+	```
 
-  ```cmake 
-  # Load personal cmake functions:
-  include(myCmakeFunctions.cmake) # error, if file doesn't exist
-  
-  # Load personal cmake functions, if the file with their implementation exist:
-  include(myCmakeFunctions.cmake OPTIONAL) # no error if file doesn't exist
-  
-  # Load personal cmake functions. If the file with their implementation exist,
-  # store the file path in 'Var', otherwise store NOTFOUND in 'Var':
-  include(myCmakeFunctions.cmake OPTIONAL RESULT_VARIABLE Var)
-  
-  # Search for a file relative to the script, not to the current working directory:
-  include("${CMAKE_CURRENT_LIST_DIR}/myCmakeFunctions.cmake")
-  ```
+	Other supported keywords by the **message()** command can be found in the official documentation at this [link](https://cmake.org/cmake/help/latest/command/message.html).
 
-* **file()** &mdash; This command enables working directly with the file content in the underlying filesystem, but also fetching the content from online resources. Few general examples of its usage, with self-explanatory syntax:
 
-  ```cmake
-  # read the content of "someFile", and store it in variable "Var":
-  file(READ someFile Var)
-  
-  # write "someContent" to an external file "someFile". If the file
-  # doesn't exist, it's automatically created. If the file exists,
-  # its content will be overwritten:
-  file(WRITE someFile "someContent")
-  
-  # same as WRITE, just the content is appended, not overwritten:
-  file(APPEND someFile "someContent")
-  
-  # download online file from "someUrl" locally to "localPath"
-  file(DOWNLOAD someUrl localPath)
-  ```
+* **include()** &mdash; This command loads and executes **cmake** code from a separate file. The relative paths will be resolved in many contexts from the current working directory, but this can be handled explicitly. Its usage is illustrated with a few code snippets:
+
+    ```cmake 
+    # Load personal cmake functions:
+    include(myCmakeFunctions.cmake)
+    # Remark: error, if the file doesn't exist.
+
+    # Load personal cmake functions, 
+    # but only if the file with their implementation exists:
+    include(myCmakeFunctions.cmake OPTIONAL)
+    # Remark: no error, if the file doesn't exist.
+
+    # Load personal cmake functions, 
+    # but only if the file with their implementation exists,
+    # and store the file path in 'Var', otherwise store NOTFOUND in 'Var':
+    include(myCmakeFunctions.cmake OPTIONAL RESULT_VARIABLE Var)
+
+    # Search for a file relative to the script,
+    # not to the current working directory:
+    include("${CMAKE_CURRENT_LIST_DIR}/myCmakeFunctions.cmake")
+    # Remark: strongly recommended.
+    ```
+
+* **file()** &mdash; This command enables working directly with the file content in the underlying filesystem, but also fetching the content from online resources. A few general examples of its usage with self-explanatory syntax:
+
+    ```cmake
+    # read the content of 'someFile', and store it in variable 'Var':
+    file(READ someFile Var)
+
+    # write 'someContent' to an external file 'someFile'. If the file
+    # doesn't exist, it's automatically created. If the file exists,
+    # its content will be overwritten:
+    file(WRITE someFile "someContent")
+
+    # same as WRITE, just the content is appended, not overwritten:
+    file(APPEND someFile "someContent")
+
+    # download online file from 'someUrl' locally to 'localPath':
+    file(DOWNLOAD someUrl localPath)
+    ```
 
 * **execute_process()** &mdash; By using this command, one can, in **cmake** scripts or configuration files, execute external commands available on the underlying system. Since not all commands are available on all systems, and even if they are, their implementation details can differ, the **cmake**'s command **execute_process()** has to be used with care, as it typically leads to the loss of portability. Its general syntax is:
 
-  ```cmake 
-  execute_process(COMMAND someExternalCommand arg1 ... argN option1 ... optionN)
-  ```
-
-  Arguments "arg1", ..., "argN " are optional, and they are passed to an external command "someExternalCommand". On the other hand, options "option1", ..., "optionN" are interpreted directly by the **cmake**'s command **execute_process()**.
-
-  For instance, to obtain a timestamp in seconds since Unix epoch (1970-01-01 00:00 UTC), the following command and options can be executed on Linux:
-
-  ```bash
-  $ date +%s
-  1765262578
-  ```
-
-  Within **cmake**, that command can be executed with:
-
-  ```cmake
-  execute_process(COMMAND date +%s)
-  ```
-
-  Below we provide some of the most frequently used options to modify or extend the default behavior of **execute_process()**:
-
-  * ```OUTPUT_VARIABLE``` &mdash; The output is not printed on the _stdout_ stream, but instead stored in a variable;
-  * ```ERROR_VARIABLE``` &mdash; The command error message is not printed on the _stderr_ stream, but instead stored in a variable;
-
-  * ```RESULT_VARIABLE``` &mdash; The exit status of last executed command is stored in a variable.
-
-    For instance:
-
-    ```cmake
-    cmake_minimum_required(VERSION 3.22)
-    
-    execute_process(COMMAND date +%s OUTPUT_VARIABLE output ERROR_VARIABLE error RESULT_VARIABLE exit_status)
-    
-    if(${exit_status} EQUAL 0)
-     message("The current timestamp: ${output}")
-    else()
-     message("Error message: ${error}")
-    endif()
+    ```cmake 
+    execute_process(COMMAND someCommand arg1 ... argN option1 ... optionN)
     ```
 
-    will execute as:
+	Arguments "arg1", ..., "argN " are optional, and they are passed to an external command "someCommand". On the other hand, options "option1", ..., "optionN" are interpreted directly by the **cmake**'s command **execute_process()**.
+
+	For instance, to obtain a timestamp in seconds since Unix epoch (1970-01-01 00:00 UTC), the following command and options can be executed on Linux:
 
     ```bash
-    The current timestamp: 1765263952
+    $ date +%s
+    1765262578
     ```
 
-    On the other hand, if the command fails, like in the following slightly modified script in which an error was intentionally introduced by passing to the **date** command the flag ```-a``` which that command doesn't support:
+	Within **cmake**, that command can be executed with:
 
     ```cmake
-    make_minimum_required(VERSION 3.22)
-    
-    execute_process(COMMAND date -a OUTPUT_VARIABLE output ERROR_VARIABLE error RESULT_VARIABLE exit_status)
-    
-    if(${exit_status} EQUAL 0)
-     message("The current timestamp: ${output}")
-    else()
-     message("Error message: ${error}")
-    endif()
+    execute_process(COMMAND date +%s)
     ```
 
-    The execution now gives:
+	Below we provide some of the most frequently used options to modify or extend the default behavior of **execute_process()**:
 
-    ```bash
-    Error message: date: invalid option -- 'a'
-    Try 'date --help' for more information.
-    ```
+	* ```OUTPUT_VARIABLE``` &mdash; The output is not printed on the _stdout_ stream, but instead stored in a variable;
 
-    Other supported options for the command **execute_process()** can be found in the official documentation at the following [link](https://cmake.org/cmake/help/latest/command/execute_process.html).
+	* ```ERROR_VARIABLE``` &mdash; The command error message is not printed on the _stderr_ stream, but instead stored in a variable;
+
+	* ```RESULT_VARIABLE``` &mdash; The exit status of last executed command is stored in a variable.
+
+	* ```OUTPUT_STRIP_TRAILING_WHITESPACE``` &mdash; By default, ```OUTPUT_VARIABLE``` keeps the trailing newline from executed command. If this option is indicated (recommended), that trailing newline is stripped off. 
+
+	For instance:
+
+	```cmake
+	cmake_minimum_required(VERSION 3.22)
+	
+	execute_process(COMMAND date +%s OUTPUT_VARIABLE output ERROR_VARIABLE error RESULT_VARIABLE exit_status OUTPUT_STRIP_TRAILING_WHITESPACE)
+	
+	if(${exit_status} EQUAL 0)
+	  message("The current timestamp: ${output}")
+	else()
+	  message("Error message: ${error}")
+	endif()
+	```
+	or a version of the above script with better readibility:
+
+	```cmake
+	cmake_minimum_required(VERSION 3.22)
+	
+	execute_process(
+	  COMMAND date +%s 
+	  OUTPUT_VARIABLE output 
+	  ERROR_VARIABLE error 
+	  RESULT_VARIABLE exit_status
+	  OUTPUT_STRIP_TRAILING_WHITESPACE
+	)
+	
+	if(${exit_status} EQUAL 0)
+	  message("The current timestamp: ${output}")
+	else()
+	  message("Error message: ${error}")
+	endif()
+	```
+	
+	will execute as:
+
+	```
+	The current timestamp: 1765263952
+	```
+
+	On the other hand, if the command fails, like in the following slightly modified script in which an error was intentionally introduced by passing to the **date** command the flag ```-a``` which that command doesn't support:
+
+	```cmake
+	cmake_minimum_required(VERSION 3.22)
+	
+	execute_process(
+	  COMMAND date -a 
+	  OUTPUT_VARIABLE output 
+	  ERROR_VARIABLE error 
+	  RESULT_VARIABLE exit_status
+	  OUTPUT_STRIP_TRAILING_WHITESPACE
+	)
+	
+	if(${exit_status} EQUAL 0)
+	  message("The current timestamp: ${output}")
+	else()
+	  message("Error message: ${error}")
+	endif()
+	```
+
+	The execution now gives:
+
+	```
+	Error message: date: invalid option -- 'a'
+	Try 'date --help' for more information.	
+	```
+
+	Other supported options for the command **execute_process()** can be found in the official documentation at the following [link](https://cmake.org/cmake/help/latest/command/execute_process.html).
 
 * **string()** &mdash; This command is used for programmatic string manipulations. Here only basic examples are illustrated, while the full documentation of this powerful command can be found at the following [link](https://cmake.org/cmake/help/latest/command/string.html). 
 
-  * ```REPLACE``` &mdash; To replace all occurrences of one pattern with another, the following syntax can be used:
+	* ```REPLACE``` &mdash; To replace all occurrences of one pattern with another, the following syntax can be used:
 
-    ```cmak
-    string(REPLACE OldPattern NewPattern OutputVariable SomeInputContent)
-    ```
+        ```cmake
+        string(REPLACE OldPattern NewPattern OutputVariable SomeInputContent)
+        ```
 
-    For instance, the following code snippet:
+		For instance, the following code snippet:
 
-    ```cmake
-    set(InputVar "a bb c bb")
-    set(OutputVar "")
-    set(OldPattern "bb")
-    set(NewPattern "123")
-    
-    string(REPLACE ${OldPattern} ${NewPattern} OutputVar ${InputVar})
-    
-    message("${OutputVar}")
-    ```
+        ```cmake
+        set(InputVar "a bb c bb")
+        set(OutputVar "")
+        set(OldPattern "bb")
+        set(NewPattern "123")
 
-    will produce:
+        string(REPLACE ${OldPattern} ${NewPattern} OutputVar "${InputVar}")
 
-    ```bash
-    a 123 c 123
-    ```
+        message("${OutputVar}")
+        ```
 
-  * ```LENGTH``` &mdash; To get the length of the string, the following syntax can be used:
+        will produce:
 
-    ```cmake
-    string(LENGTH someString OutputVariable)
-    ```
+        ```
+        a 123 c 123
+        ```
 
-    For instance:
+	* ```LENGTH``` &mdash; To get the length of the string, the following syntax can be used:
 
-    ```cmake
-    set(Var "abcd")
-    set(Length "")
-    string(LENGTH ${Var} Length)
-    message("${Length}") # prints 4
-    ```
+        ```cmake
+        string(LENGTH someString OutputVariable)
+        ```
 
-  * ```COMPARE``` &mdash; Two compare two strings, the following general syntax is used:
+        For instance:
 
-    ```cmake
-    string(COMPARE WhichComparison FirstString SecondString OutputVariable)
-    ```
+        ```cmake
+        set(Var "abcd")
+        set(Length "")
+        string(LENGTH ${Var} Length)
+        message("${Length}") # prints 4
+        ```
 
-    The supported comparisons "WhichComparison" are ```LESS```, ```GREATER```, ```EQUAL```,
-    ```NOTEQUAL```, ```LESS_EQUAL```, or ```GREATER_EQUAL```. The outcome of the comparison is either ```TRUE``` or ```FALSE```, and it is stored in "OutputVariable". 
+	* ```COMPARE``` &mdash; To compare two strings, the following general syntax is used:
 
-    For instance:
+        ```cmake
+        string(COMPARE WhichComparison FirstString SecondString OutputVariable)
+        ```
 
-    ```cmake
-    set(Str_1 "abcd")
-    set(Str_2 "abcd")
-    set(OutputVar "")
-    string(COMPARE EQUAL ${Str_1} ${Str_2} OutputVar)
-    if(${OutputVar})
-      message("two strings are equal")
-    endif()
-    ```
+        The supported comparisons "WhichComparison" are ```LESS```, ```GREATER```, ```EQUAL```,
+        ```NOTEQUAL```, ```LESS_EQUAL```, or ```GREATER_EQUAL```. The outcome of the comparison is either ```TRUE``` or ```FALSE```, and it is stored in "OutputVariable". 
 
-    will print:
+        For instance:
 
-    ```bash
-    two strings are equal
-    ```
+        ```cmake
+        set(Str_1 "abcd")
+        set(Str_2 "abcd")
+        set(OutputVar "")
+        string(COMPARE EQUAL ${Str_1} ${Str_2} OutputVar)
+        if(${OutputVar})
+          message("two strings are equal")
+        endif()
+        ```
 
-  * ```TIMESTAMP``` &mdash; the current date and time, by default local time is used:
+        will print:
 
-    ```cmake
-    string(TIMESTAMP OutputVariable SomeOptionalFormat)
-    ```
+        ```bash
+        two strings are equal
+        ```
 
-    For instance, this code snippet:
+	* ```TIMESTAMP``` &mdash; the current date and time, by default local time is used:
 
-    ```cmake
-    set(OutputVar "")
-    string(TIMESTAMP OutputVar)
-    message(${OutputVar})
-    string(TIMESTAMP OutputVar %s)
-    message(${OutputVar})
-    ```
+        ```cmake
+        string(TIMESTAMP OutputVariable SomeOptionalFormat)
+        ```
 
-    will produce:
+        For instance, this code snippet:
 
-    ```bash
-    2025-12-16T09:26:05
-    1765873565
-    ```
+        ```cmake
+        set(OutputVar "")
+        string(TIMESTAMP OutputVar)
+        message(${OutputVar})
+        string(TIMESTAMP OutputVar %s)
+        message(${OutputVar})
+        ```
 
-    The first line displays the default formatting of a timestamp, in the format ```YYYY-MM-DDTHH:MM:SS```. In the second line, with the non-default format option %s, the timestamp is printed in seconds since midnight (UTC) 1-Jan-1970 (UNIX epoch).
+        will produce:
 
-  * _hashing_ &mdash; It is possible in the **cmake** scripting language to hash a string directly with several supported hashing algorithms (e.g. "MD5", "SHA1", etc.), by using the following general syntax:
+        ```bash
+        2025-12-16T09:26:05
+        1765873565
+        ```
 
-    ```cmake
-    string(WhichAlgorithm OutputVariable SomeString)
-    ```
+        The first line displays the default formatting of a timestamp, in the format ```YYYY-MM-DDTHH:MM:SS```. In the second line, with the non-default format option %s, the timestamp is printed in seconds since the Unix epoch (1970-01-01 00:00:00 UTC)”.
 
-    For instance,
+	* _hashing_ &mdash; It is possible in the **cmake** scripting language to hash a string directly with several supported hashing algorithms (e.g. "MD5", "SHA1", etc.), by using the following general syntax:
 
-    ```cmake
-    set(OutputVar "")
-    string(SHA1 OutputVar "abcdef")
-    message(${OutputVar})
-    ```
+        ```cmake
+        string(WhichAlgorithm OutputVariable SomeString)
+        ```
 
-    will print:
+        For instance,
 
-    ```bash
-    1f8ac10f23c5b5bc1167bda84b833e5c057a77d2
-    ```
+        ```cmake
+        set(OutputVar "")
+        string(SHA1 OutputVar "abcdef")
+        message(${OutputVar})
+        ```
 
-  There are many more non-trivial operations one can perform with the command **string()** (e.g. querying the JSON format directly) &mdash; we refer to the full documentation at the following [link](https://cmake.org/cmake/help/latest/command/string.html). 
+        will print:
+
+        ```bash
+        1f8ac10f23c5b5bc1167bda84b833e5c057a77d2
+        ```
+
+        There are many more non-trivial operations one can perform with the command **string()** (e.g. querying the JSON format directly) &mdash; we refer to the full documentation at the following [link](https://cmake.org/cmake/help/latest/command/string.html). 
+
 
 * **math()** &mdash; The **cmake** scripting language provides support only for elementary mathematical operations. They can be performed with the following general syntax:
 
-  ```cmake	
-  math(EXPR OutputVariable "some math. expression")
-  ```
+    ```cmake	
+    math(EXPR OutputVariable "some math. expression")
+    ```
 
-  The string "some math. expression" contains the expression that **cmake** will evaluate and store the final result in the variable "OutputVariable". Only elementary operators are supported, with their standard meaning as in other languages (for instance ```+```, ``` -```, ```*```, ```/```, ```%``` (modulo division), etc.). The following code snippet:
+	The string "some math. expression" contains the expression that **cmake** will evaluate and store the final result in the variable "OutputVariable". Only elementary operators are supported, with their standard meaning as in other languages (for instance ```+```, ``` -```, ```*```, ```/```, ```%``` (modulo division), basic bitwise operators, etc.). The following code snippet:
 
-  ```cmake
-  cmake_minimum_required(VERSION 3.22)
-  
-  math(EXPR Result "6/2")
-  message("Result = ${Result}")
-  
-  math(EXPR Result "6%4")
-  message("Result = ${Result}")
-  
-  math(EXPR Result "6*(2+3)")
-  message("Result = ${Result}")
-  ```
+    ```cmake
+    cmake_minimum_required(VERSION 3.22)
 
-  will produce the following output:
+    math(EXPR Result "6/2")
+    message("Result = ${Result}")
 
-  ```bash
-  Result = 3
-  Result = 2
-  Result = 30
-  ```
+    math(EXPR Result "6%4")
+    message("Result = ${Result}")
 
-  The floating-point arithmetic is not supported directly within the **cmake** scripting language, but can be performed by calling external core utilities, like **awk** on Linux:
+    math(EXPR Result "6*(2+3)")
+    message("Result = ${Result}")
+    ```
 
-  ```cmake
-  execute_process(COMMAND awk "BEGIN {print 4./7.}" OUTPUT_VARIABLE Result)
-  message("Result = ${Result}")
-  # Result = 0.571429
-  ```
+	will produce the following output:
 
-  The full documentation of the **math()** command can be found at the following [link](https://cmake.org/cmake/help/latest/command/math.html).
+	```
+    Result = 3
+    Result = 2
+    Result = 30
+    ```
+
+	Foating-point arithmetic is not supported directly within the **cmake** scripting language, but can be performed by calling external core utilities, like **awk** on Linux:
+
+    ```cmake
+    execute_process(COMMAND awk "BEGIN {print 4./7.}" OUTPUT_VARIABLE Result)
+    message("Result = ${Result}")
+    # Result = 0.571429
+    ```
+
+	The full documentation of the **math()** command can be found at the following [link](https://cmake.org/cmake/help/latest/command/math.html).
 
 
 
