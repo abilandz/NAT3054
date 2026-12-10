@@ -22,6 +22,7 @@ def on_config(config):
                 {"Homework 2" : "Homeworks/Homework_2.md"},
                 {"Homework 3" : "Homeworks/Homework_3.md"},
                 {"Homework 4" : "Homeworks/Homework_4.md"},
+                {"Homework 5" : "Homeworks/Homework_5.md"},
             ]},
             {"Past semesters": "history.md"},
 #            {"Test suite": "testSuite.md"},
@@ -44,6 +45,7 @@ def on_config(config):
                 {"Homework 2" : "Homeworks/Homework_2.md"},
                 {"Homework 3" : "Homeworks/Homework_3.md"},
                 {"Homework 4" : "Homeworks/Homework_4.md"},
+                {"Homework 5" : "Homeworks/Homework_5.md"},
             ]},
             {"Past semesters": "history.md"},
 #            {"Test suite": "testSuite.md"},
@@ -66,6 +68,7 @@ def on_config(config):
                 {"Homework 2" : "Homeworks/Homework_2.md"},
                 {"Homework 3" : "Homeworks/Homework_3.md"},
                 {"Homework 4" : "Homeworks/Homework_4.md"},
+                {"Homework 5" : "Homeworks/Homework_5.md"},
             ]},
 
             {"Past semesters": [
